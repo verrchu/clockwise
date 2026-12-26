@@ -8,7 +8,9 @@ enum Stopwatch: Equatable {
 
     enum Action: Equatable {
         case start, choose, back, pause, pauseImmediately
-        case chooseBreak, setBreakMinutes(Int), takeBreak
+        case chooseBreak
+        case setBreakMinutes(Int)
+        case takeBreak
     }
 
     enum Controls: Equatable {
@@ -26,17 +28,17 @@ enum Stopwatch: Equatable {
     case onBreak(Reading, since: ContinuousClock.Instant, planned: Duration)
 
     var breakMinutes: Int? {
-        guard case let .running(_, _, .picker(minutes, _)) = self else { return nil }
+        guard case .running(_, _, .picker(let minutes, _)) = self else { return nil }
         return minutes
     }
 
     var breakStart: ContinuousClock.Instant? {
-        guard case let .onBreak(_, since, _) = self else { return nil }
+        guard case .onBreak(_, let since, _) = self else { return nil }
         return since
     }
 
     var plannedBreakDuration: Duration? {
-        guard case let .onBreak(_, _, planned) = self else { return nil }
+        guard case .onBreak(_, _, let planned) = self else { return nil }
         return planned
     }
 
@@ -46,7 +48,7 @@ enum Stopwatch: Equatable {
     }
 
     var isChoosing: Bool {
-        guard case let .running(_, _, controls) = self else { return false }
+        guard case .running(_, _, let controls) = self else { return false }
         return controls != .readings
     }
 
@@ -59,17 +61,17 @@ enum Stopwatch: Equatable {
         switch self {
         case .ready:
             return Reading(session: .zero, total: .zero)
-        case let .running(since, previous, _):
+        case .running(let since, let previous, _):
             let session = since.duration(to: now)
             return Reading(session: session, total: previous + session)
-        case let .paused(last), let .onBreak(last, _, _):
+        case .paused(let last), .onBreak(let last, _, _):
             return last
         }
     }
 
     /// Round once when a session ends, whether by switching tasks, pausing or taking a break.
     func completedReading(at now: ContinuousClock.Instant) -> Reading {
-        guard case let .running(since, previous, _) = self else { return reading(at: now) }
+        guard case .running(let since, let previous, _) = self else { return reading(at: now) }
         let elapsed = since.duration(to: now)
         let rounded = Duration.seconds(elapsed.roundedSeconds)
         return Reading(session: rounded, total: previous + rounded)
@@ -79,7 +81,7 @@ enum Stopwatch: Equatable {
         let since: ContinuousClock.Instant
         switch self {
         case .ready, .paused: return nil
-        case let .running(start, _, _), let .onBreak(_, start, _): since = start
+        case .running(let start, _, _), .onBreak(_, let start, _): since = start
         }
         let wholeSeconds = since.duration(to: now).components.seconds
         return since + .seconds(wholeSeconds + 1)
@@ -89,22 +91,27 @@ enum Stopwatch: Equatable {
         switch (self, action) {
         case (.ready, .start), (.paused, .start), (.onBreak, .start):
             self = .running(since: now, previous: reading(at: now).total, controls: .readings)
-        case let (.running(since, previous, .readings), .choose):
+        case (.running(let since, let previous, .readings), .choose):
             self = .running(since: since, previous: previous, controls: .choices)
-        case let (.running(since, previous, .choices), .chooseBreak):
-            self = .running(since: since, previous: previous,
-                            controls: .picker(minutes: Self.breakStep, opened: now))
-        case let (.running(since, previous, .picker(_, opened)), .setBreakMinutes(minutes)):
+        case (.running(let since, let previous, .choices), .chooseBreak):
+            self = .running(
+                since: since, previous: previous,
+                controls: .picker(minutes: Self.breakStep, opened: now))
+        case (
+            .running(let since, let previous, .picker(_, let opened)), .setBreakMinutes(let minutes)
+        ):
             guard (Self.breakStep...Self.maximumBreakMinutes).contains(minutes),
-                  minutes.isMultiple(of: Self.breakStep) else { return }
-            self = .running(since: since, previous: previous,
-                            controls: .picker(minutes: minutes, opened: opened))
-        case let (.running(since, previous, _), .back):
+                minutes.isMultiple(of: Self.breakStep)
+            else { return }
+            self = .running(
+                since: since, previous: previous,
+                controls: .picker(minutes: minutes, opened: opened))
+        case (.running(let since, let previous, _), .back):
             self = .running(since: since, previous: previous, controls: .readings)
         case (.running(_, _, .choices), .pause), (.running, .pauseImmediately):
             // Only the menu can skip the widget's choice.
             self = .paused(completedReading(at: now))
-        case let (.running(_, _, .picker(minutes, _)), .takeBreak):
+        case (.running(_, _, .picker(let minutes, _)), .takeBreak):
             self = .onBreak(completedReading(at: now), since: now, planned: .seconds(minutes * 60))
         default:
             // An action on another display may already have changed the controls.
@@ -118,6 +125,7 @@ extension Duration {
 
     var timerDisplay: String {
         let seconds = components.seconds
-        return String(format: "%02lld:%02lld:%02lld", seconds / 3600, seconds / 60 % 60, seconds % 60)
+        return String(
+            format: "%02lld:%02lld:%02lld", seconds / 3600, seconds / 60 % 60, seconds % 60)
     }
 }

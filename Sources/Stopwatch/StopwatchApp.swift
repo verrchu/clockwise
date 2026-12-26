@@ -63,21 +63,22 @@ final class StopwatchApp: NSObject, NSApplicationDelegate {
     private func showOpenError(_ error: StorageError) {
         let alert = NSAlert()
         alert.messageText = "Stopwatch can’t open your tasks"
-        alert.informativeText = switch error {
-        case .inUse:
-            "Another copy is using the database. Quit that copy before opening this one."
-        case .linked:
-            "The database has multiple hard links. Quit any other copy of Stopwatch, then " +
-            "use an independent copy of the database in Application Support."
-        case .newerVersion:
-            "This database needs a newer version of Stopwatch. Update the app to open your tasks."
-        case .damaged:
-            "The database appears damaged or incompatible. Keep the original file and " +
-            "restore a known good backup before reopening Stopwatch."
-        case .unavailable:
-            "Check free space and read and write access to " +
-            "~/Library/Application Support/com.github.verrchu.stopwatch/ before reopening Stopwatch."
-        }
+        alert.informativeText =
+            switch error {
+            case .inUse:
+                "Another copy is using the database. Quit that copy before opening this one."
+            case .linked:
+                "The database has multiple hard links. Quit any other copy of Stopwatch, then "
+                    + "use an independent copy of the database in Application Support."
+            case .newerVersion:
+                "This database needs a newer version of Stopwatch. Update the app to open your tasks."
+            case .damaged:
+                "The database appears damaged or incompatible. Keep the original file and "
+                    + "restore a known good backup before reopening Stopwatch."
+            case .unavailable:
+                "Check free space and read and write access to "
+                    + "~/Library/Application Support/com.github.verrchu.stopwatch/ before reopening Stopwatch."
+            }
         alert.addButton(withTitle: "Quit")
         NSApp.activate()
         alert.runModal()
@@ -86,8 +87,9 @@ final class StopwatchApp: NSObject, NSApplicationDelegate {
     private func retrySave() -> Bool {
         let alert = NSAlert()
         alert.messageText = "Stopwatch can’t save changes"
-        alert.informativeText = "Check free space and write access to Application Support, then retry. " +
-            "Quitting discards changes since the last successful save."
+        alert.informativeText =
+            "Check free space and write access to Application Support, then retry. "
+            + "Quitting discards changes since the last successful save."
         alert.addButton(withTitle: "Retry")
         alert.addButton(withTitle: "Quit Without Saving")
         NSApp.activate()
@@ -110,8 +112,9 @@ final class StopwatchApp: NSObject, NSApplicationDelegate {
             if let panel = panels[id] {
                 panel.updateVisibleFrame(visibleFrame)
             } else {
-                let panel = TimerPanel(session: session, clock: clock, display: id,
-                                       visibleFrame: visibleFrame)
+                let panel = TimerPanel(
+                    session: session, clock: clock, display: id,
+                    visibleFrame: visibleFrame)
                 panels[id] = panel
                 panel.orderFront(nil)
             }

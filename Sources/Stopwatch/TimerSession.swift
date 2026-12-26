@@ -4,7 +4,7 @@ import Foundation
 func validatedName(_ draft: String, among names: [String]) -> String? {
     let name = draft.trimmingCharacters(in: .whitespacesAndNewlines)
     guard !name.isEmpty, !name.contains(where: \.isNewline),
-          !names.contains(where: { $0.caseInsensitiveCompare(name) == .orderedSame })
+        !names.contains(where: { $0.caseInsensitiveCompare(name) == .orderedSame })
     else { return nil }
     return name
 }
@@ -126,18 +126,25 @@ final class TimerSession: ObservableObject {
         guard next.timer != timer else { return }
         // Opening, adjusting or dismissing the controls leaves the same work clock running.
         let keepTick = timer.isRunning && next.timer.isRunning
-        if !keepTick { transition(to: next.timer, task: selectedTask, creatingTask: false, at: now) }
+        if !keepTick {
+            transition(to: next.timer, task: selectedTask, creatingTask: false, at: now)
+        }
         publish(next, at: now, keepTick: keepTick)
     }
 
-    private func transition(to next: Stopwatch, task: String, creatingTask: Bool,
-                            at now: ContinuousClock.Instant) {
+    private func transition(
+        to next: Stopwatch, task: String, creatingTask: Bool,
+        at now: ContinuousClock.Instant
+    ) {
         let planned = next.plannedBreakDuration?.components.seconds
-        let start = next.isRunning || planned != nil
+        let start =
+            next.isRunning || planned != nil
             ? SessionInterval(task: task, since: now, plannedSeconds: planned)
             : nil
-        enqueue(.transition(from: interval, to: start, creatingTask: creatingTask, at: now,
-                            date: wallTime()))
+        enqueue(
+            .transition(
+                from: interval, to: start, creatingTask: creatingTask, at: now,
+                date: wallTime()))
         interval = start
     }
 
@@ -181,8 +188,9 @@ final class TimerSession: ObservableObject {
     // keep their original order and times. Reserve room for a final tick and Quit at capacity.
     private func enqueue(_ event: SessionEvent) {
         guard let store else { return }
-        if case let .checkpoint(interval, _, _) = event,
-           case let .checkpoint(last, _, _) = pending.last, last.token == interval.token {
+        if case .checkpoint(let interval, _, _) = event,
+            case .checkpoint(let last, _, _) = pending.last, last.token == interval.token
+        {
             pending[pending.count - 1] = event
         } else {
             pending.append(event)

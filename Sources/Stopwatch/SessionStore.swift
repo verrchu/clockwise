@@ -43,8 +43,9 @@ struct SessionInterval: Sendable {
 enum SessionEvent: Sendable {
     case addTask(String)
     case checkpoint(SessionInterval, at: ContinuousClock.Instant, date: Date)
-    case transition(from: SessionInterval?, to: SessionInterval?, creatingTask: Bool,
-                    at: ContinuousClock.Instant, date: Date)
+    case transition(
+        from: SessionInterval?, to: SessionInterval?, creatingTask: Bool,
+        at: ContinuousClock.Instant, date: Date)
 }
 
 actor SessionStore {
@@ -62,7 +63,9 @@ actor SessionStore {
     private let directory: URL?
     private let configuration: Configuration
     private lazy var file: URL = {
-        let directory = self.directory ?? URL.applicationSupportDirectory
+        let directory =
+            self.directory
+            ?? URL.applicationSupportDirectory
             .appending(component: "com.github.verrchu.stopwatch", directoryHint: .isDirectory)
         return directory.appending(component: "tracking.sqlite", directoryHint: .notDirectory)
     }()
@@ -81,12 +84,13 @@ actor SessionStore {
 
     private func lockDirectory() throws {
         let directory = file.deletingLastPathComponent()
-        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true,
-                                                attributes: [.posixPermissions: 0o700])
+        try FileManager.default.createDirectory(
+            at: directory, withIntermediateDirectories: true,
+            attributes: [.posixPermissions: 0o700])
         // Exclude another Stopwatch process before inspecting any files. The system releases
         // the lock on exit, including a crash. Nothing needs to delete a lock file.
-        let descriptor = open(directory.path, O_DIRECTORY | O_RDONLY | O_NOFOLLOW |
-                              O_CLOEXEC | O_EXLOCK | O_NONBLOCK)
+        let descriptor = open(
+            directory.path, O_DIRECTORY | O_RDONLY | O_NOFOLLOW | O_CLOEXEC | O_EXLOCK | O_NONBLOCK)
         guard descriptor >= 0 else {
             throw errno == EWOULDBLOCK ? StorageError.inUse : StorageError.unavailable
         }
@@ -102,11 +106,12 @@ actor SessionStore {
             guard let info = try fileInfo() else { throw StorageError.unavailable }
             guard info.st_nlink == 1 else { throw StorageError.linked }
             let queue = try openQueue(file)
-            let saved = if let fresh {
-                fresh
-            } else {
-                try await load(queue, migrator: migrator)
-            }
+            let saved =
+                if let fresh {
+                    fresh
+                } else {
+                    try await load(queue, migrator: migrator)
+                }
             owner = (queue, info)
             return saved
         } catch {
@@ -143,7 +148,7 @@ actor SessionStore {
 
     private func connection() throws -> DatabaseQueue {
         guard let owner, let info = try fileInfo(),
-              info.st_dev == owner.info.st_dev, info.st_ino == owner.info.st_ino
+            info.st_dev == owner.info.st_dev, info.st_ino == owner.info.st_ino
         else { throw StorageError.unavailable }
         // Adding or removing a hard link can invalidate an open macOS SQLite connection.
         // Only the original owner may reconnect, using the same file and journal path.
@@ -173,7 +178,7 @@ actor SessionStore {
         // Before GRDB can create a migration table, verify this is an existing Stopwatch store
         // with a complete prefix of our known history. Never rerun v001 on a damaged file.
         try await queue.read { db in
-            guard try Int.fetchOne(db, sql: "PRAGMA application_id") == 0x53545743
+            guard try Int.fetchOne(db, sql: "PRAGMA application_id") == 0x5354_5743
             else { throw StorageError.damaged }
             let applied = try migrator.appliedIdentifiers(db)
             guard applied.isSubset(of: migrator.migrations) else { throw StorageError.newerVersion }
@@ -191,7 +196,9 @@ actor SessionStore {
         init(row: Row) throws {
             // Reject invalid UTF-8 before a replacement character can change a task's identity.
             let bytes = try row.decode(Data.self, forColumn: "name")
-            guard let name = String(validating: bytes, as: UTF8.self) else { throw StorageError.damaged }
+            guard let name = String(validating: bytes, as: UTF8.self) else {
+                throw StorageError.damaged
+            }
             self.name = name
             seconds = try row.decode(forColumn: "seconds")
         }
@@ -199,39 +206,48 @@ actor SessionStore {
 
     private static func readAndRecover(_ db: Database) throws -> Saved {
         guard try String.fetchOne(db, sql: "PRAGMA quick_check(1)") == "ok",
-              try Row.fetchOne(db, sql: "PRAGMA foreign_key_check") == nil
+            try Row.fetchOne(db, sql: "PRAGMA foreign_key_check") == nil
         else { throw StorageError.damaged }
 
-        let tasks = try Reading.fetchAll(db, sql: """
-            SELECT t.name, COALESCE(SUM(s.elapsed_seconds), 0) AS seconds
-            FROM tasks t LEFT JOIN sessions s ON s.task_id = t.id AND s.kind = 'work'
-            GROUP BY t.id ORDER BY t.creation_order
-            """)
+        let tasks = try Reading.fetchAll(
+            db,
+            sql: """
+                SELECT t.name, COALESCE(SUM(s.elapsed_seconds), 0) AS seconds
+                FROM tasks t LEFT JOIN sessions s ON s.task_id = t.id AND s.kind = 'work'
+                GROUP BY t.id ORDER BY t.creation_order
+                """)
         var saved = Saved()
         for task in tasks {
             // Leave room for future intervals when adding to an Int64 reading.
             guard validatedName(task.name, among: saved.names) == task.name,
-                  task.seconds >= 0, task.seconds < Int64.max / 2 else { throw StorageError.damaged }
+                task.seconds >= 0, task.seconds < Int64.max / 2
+            else { throw StorageError.damaged }
             saved.names.append(task.name)
             saved.totals[task.name] = .seconds(task.seconds)
         }
         // IDs establish order even when the wall clock moved backwards during a session.
-        if let latest = try Reading.fetchOne(db, sql: """
-            SELECT t.name, s.elapsed_seconds AS seconds
-            FROM sessions s JOIN tasks t ON t.id = s.task_id
-            WHERE s.kind = 'work' ORDER BY s.id DESC LIMIT 1
-            """) {
+        if let latest = try Reading.fetchOne(
+            db,
+            sql: """
+                SELECT t.name, s.elapsed_seconds AS seconds
+                FROM sessions s JOIN tasks t ON t.id = s.task_id
+                WHERE s.kind = 'work' ORDER BY s.id DESC LIMIT 1
+                """)
+        {
             saved.selected = latest.name
             saved.lastSession = .seconds(latest.seconds)
         }
         // Only the latest row can still be open. Its saved duration already counts in full.
-        let open = try Bool.fetchAll(db, sql: """
-            SELECT id = (SELECT MAX(id) FROM sessions)
-            FROM sessions INDEXED BY one_open_session WHERE ended_at IS NULL
-            """)
+        let open = try Bool.fetchAll(
+            db,
+            sql: """
+                SELECT id = (SELECT MAX(id) FROM sessions)
+                FROM sessions INDEXED BY one_open_session WHERE ended_at IS NULL
+                """)
         if !open.isEmpty {
             guard open == [true] else { throw StorageError.damaged }
-            try db.execute(sql: "UPDATE sessions SET ended_at = last_saved_at WHERE ended_at IS NULL")
+            try db.execute(
+                sql: "UPDATE sessions SET ended_at = last_saved_at WHERE ended_at IS NULL")
             guard db.changesCount == 1 else { throw StorageError.damaged }
         }
         return saved
@@ -241,14 +257,16 @@ actor SessionStore {
         let current = active
         active = try await connection().write { db in
             switch event {
-            case let .addTask(name):
+            case .addTask(let name):
                 try db.addTask(name)
                 return current
-            case let .checkpoint(interval, now, date):
-                guard let current, current.token == interval.token else { throw StorageError.damaged }
+            case .checkpoint(let interval, let now, let date):
+                guard let current, current.token == interval.token else {
+                    throw StorageError.damaged
+                }
                 try db.save(interval, id: current.id, at: now, date: date, ending: false)
                 return current
-            case let .transition(previous, next, creatingTask, now, date):
+            case .transition(let previous, let next, let creatingTask, let now, let date):
                 guard current?.token == previous?.token else { throw StorageError.damaged }
                 if let current, let previous {
                     try db.save(previous, id: current.id, at: now, date: date, ending: true)
@@ -261,36 +279,42 @@ actor SessionStore {
     }
 }
 
-private extension Database {
-    func addTask(_ name: String) throws {
-        try execute(sql: """
-            INSERT INTO tasks(name, creation_order)
-            SELECT ?, COALESCE(MAX(creation_order), -1) + 1 FROM tasks
-            """, arguments: [name])
+extension Database {
+    fileprivate func addTask(_ name: String) throws {
+        try execute(
+            sql: """
+                INSERT INTO tasks(name, creation_order)
+                SELECT ?, COALESCE(MAX(creation_order), -1) + 1 FROM tasks
+                """, arguments: [name])
         guard changesCount == 1 else { throw StorageError.damaged }
     }
 
-    func start(_ interval: SessionInterval, date: Date) throws -> Int64 {
+    fileprivate func start(_ interval: SessionInterval, date: Date) throws -> Int64 {
         let kind = interval.plannedSeconds == nil ? "work" : "break"
         let timestamp = date.timeIntervalSince1970
-        try execute(sql: """
-            INSERT INTO sessions(task_id, kind, started_at, last_saved_at, planned_seconds)
-            SELECT id, ?, ?, ?, ? FROM tasks WHERE name = ?
-            """, arguments: [kind, timestamp, timestamp, interval.plannedSeconds, interval.task])
+        try execute(
+            sql: """
+                INSERT INTO sessions(task_id, kind, started_at, last_saved_at, planned_seconds)
+                SELECT id, ?, ?, ?, ? FROM tasks WHERE name = ?
+                """,
+            arguments: [kind, timestamp, timestamp, interval.plannedSeconds, interval.task])
         guard changesCount == 1 else { throw StorageError.damaged }
         return lastInsertedRowID
     }
 
-    func save(_ interval: SessionInterval, id: Int64, at now: ContinuousClock.Instant,
-              date: Date, ending: Bool) throws {
+    fileprivate func save(
+        _ interval: SessionInterval, id: Int64, at now: ContinuousClock.Instant,
+        date: Date, ending: Bool
+    ) throws {
         let elapsed = interval.since.duration(to: now)
         // Checkpoint the displayed whole seconds. A normal stop rounds the original interval once.
         let seconds = ending ? elapsed.roundedSeconds : elapsed.components.seconds
         let timestamp = date.timeIntervalSince1970
-        try execute(sql: """
-            UPDATE sessions SET elapsed_seconds = ?, last_saved_at = ?, ended_at = ?
-            WHERE id = ? AND ended_at IS NULL
-            """, arguments: [seconds, timestamp, ending ? timestamp : nil, id])
+        try execute(
+            sql: """
+                UPDATE sessions SET elapsed_seconds = ?, last_saved_at = ?, ended_at = ?
+                WHERE id = ? AND ended_at IS NULL
+                """, arguments: [seconds, timestamp, ending ? timestamp : nil, id])
         guard changesCount == 1 else { throw StorageError.damaged }
     }
 }

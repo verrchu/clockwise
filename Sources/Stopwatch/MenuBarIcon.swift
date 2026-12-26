@@ -18,27 +18,33 @@ enum MenuBarIcon {
             let outerWidth: CGFloat = 1.5
             let endAngle = 358 * degree
             context.setLineWidth(outerWidth)
-            context.addArc(center: .zero, radius: outerRadius, startAngle: beamAngle,
-                           endAngle: endAngle, clockwise: false)
+            context.addArc(
+                center: .zero, radius: outerRadius, startAngle: beamAngle,
+                endAngle: endAngle, clockwise: false)
             context.strokePath()
 
             // The four session arcs need visible gaps even at 1×.
             context.setLineWidth(1.3)
-            let segments = [(beamAngle, 133 * degree), (161 * degree, 197 * degree),
-                            (225 * degree, 304 * degree), (332 * degree, endAngle)]
+            let segments = [
+                (beamAngle, 133 * degree), (161 * degree, 197 * degree),
+                (225 * degree, 304 * degree), (332 * degree, endAngle),
+            ]
             for (start, end) in segments {
-                context.addArc(center: .zero, radius: 4.65, startAngle: start,
-                               endAngle: end, clockwise: false)
+                context.addArc(
+                    center: .zero, radius: 4.65, startAngle: start,
+                    endAngle: end, clockwise: false)
                 context.strokePath()
             }
 
             // The beam widens to meet the rounded end of the outer ring.
             context.rotate(by: beamAngle)
             context.move(to: CGPoint(x: 0, y: -0.55))
-            context.addArc(center: CGPoint(x: outerRadius, y: 0), radius: outerWidth / 2,
-                           startAngle: -.pi / 2, endAngle: .pi / 2, clockwise: false)
-            context.addArc(center: .zero, radius: 0.55, startAngle: .pi / 2,
-                           endAngle: .pi * 1.5, clockwise: false)
+            context.addArc(
+                center: CGPoint(x: outerRadius, y: 0), radius: outerWidth / 2,
+                startAngle: -.pi / 2, endAngle: .pi / 2, clockwise: false)
+            context.addArc(
+                center: .zero, radius: 0.55, startAngle: .pi / 2,
+                endAngle: .pi * 1.5, clockwise: false)
             context.closePath()
             context.fillPath()
             return true

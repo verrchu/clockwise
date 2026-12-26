@@ -14,8 +14,10 @@ final class WallClock: ObservableObject {
         let system = NotificationCenter.default
         let workspace = NSWorkspace.shared.notificationCenter
         changes = system.publisher(for: .NSSystemClockDidChange)
-            .merge(with: system.publisher(for: .NSSystemTimeZoneDidChange),
-                   workspace.publisher(for: NSWorkspace.didWakeNotification))
+            .merge(
+                with: system.publisher(for: .NSSystemTimeZoneDidChange),
+                workspace.publisher(for: NSWorkspace.didWakeNotification)
+            )
             .receive(on: DispatchQueue.main)
             .sink { [weak self] _ in self?.refresh() }
         refresh()

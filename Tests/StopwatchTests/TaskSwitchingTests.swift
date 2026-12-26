@@ -1,5 +1,6 @@
 import Combine
 import Testing
+
 @testable import Stopwatch
 
 @MainActor

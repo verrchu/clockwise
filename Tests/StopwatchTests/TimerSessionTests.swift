@@ -1,6 +1,7 @@
 import Combine
 import Foundation
 import Testing
+
 @testable import Stopwatch
 
 @MainActor
@@ -90,7 +91,8 @@ import Testing
     newDisplay.session.perform(.chooseBreak, at: start + .seconds(47))
     newDisplay.session.perform(.takeBreak, at: start + .seconds(47))
     #expect(session.reading == .init(session: .seconds(37), total: .seconds(39)))
-    #expect(TimerView(session: session, clock: clock).session.timer.breakStart == start + .seconds(47))
+    #expect(
+        TimerView(session: session, clock: clock).session.timer.breakStart == start + .seconds(47))
 }
 
 @MainActor

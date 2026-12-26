@@ -1,10 +1,12 @@
 import SwiftUI
 import Testing
+
 @testable import Stopwatch
 
 @Test func onlyAccessibilitySettingsDarkenTheGlass() {
     #expect(TimerGlass<Capsule>.backingOpacity(contrast: .standard, reduceTransparency: false) == 0)
-    #expect(TimerGlass<Capsule>.backingOpacity(contrast: .increased, reduceTransparency: false) == 0.5)
+    #expect(
+        TimerGlass<Capsule>.backingOpacity(contrast: .increased, reduceTransparency: false) == 0.5)
     #expect(TimerGlass<Capsule>.backingOpacity(contrast: .standard, reduceTransparency: true) == 1)
     #expect(TimerGlass<Capsule>.backingOpacity(contrast: .increased, reduceTransparency: true) == 1)
 }
@@ -37,7 +39,7 @@ func reduceMotionKeepsBothButtonTreatmentsWithoutAnimation(hovered: Bool) {
         ("Paused", "Start a new session", "play.fill", "Last session", .start),
         ("Running", "Choose Break or Pause", "pause.fill", "Session", .chooseBreak),
         ("Running", "Choose break duration", "pause.fill", "Session", .takeBreak),
-        ("On break", "Start a new session", "play.fill", "Last session", .start)
+        ("On break", "Start a new session", "play.fill", "Last session", .start),
     ] {
         let status = TimerStatus(timer)
         #expect(timer.reading(at: now) == .init(session: .zero, total: .zero))
@@ -60,7 +62,7 @@ func reduceMotionKeepsBothButtonTreatmentsWithoutAnimation(hovered: Bool) {
     (1200, 20, "00:20:00", "00:20:00", 1.0),
     (1201, 20, "00:20:01", "00:20:00", 1.0),
     (300, 60, "00:05:00", "01:00:00", 1.0 / 12),
-    (3661, 60, "01:01:01", "01:00:00", 1.0)
+    (3661, 60, "01:01:01", "01:00:00", 1.0),
 ])
 func breakReadingsAndProgress(
     seconds: Int, minutes: Int, elapsed: String, allotted: String, progress: Double

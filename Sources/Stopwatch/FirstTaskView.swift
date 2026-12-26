@@ -52,16 +52,21 @@ struct FirstTaskView: View {
                 Color.clear
                     .frame(width: TimerShape.nameField.width, height: TimerShape.nameField.height)
                     .accessibilityHidden(true)
-                Button { editor.perform(.start) } label: {
+                Button {
+                    editor.perform(.start)
+                } label: {
                     editorSymbol("play.fill", color: TimerStatus.mint)
                 }
                 .disabled(!canStart)
                 .opacity(canStart ? 1 : 0.45)
                 .accessibilityLabel("Start task")
-                .help(canStart || session.tasks.isEmpty
-                      ? "Start task"
-                      : "Enter a unique name or click Play in the task list")
-                Button { editor.perform(.cancel) } label: {
+                .help(
+                    canStart || session.tasks.isEmpty
+                        ? "Start task"
+                        : "Enter a unique name or click Play in the task list")
+                Button {
+                    editor.perform(.cancel)
+                } label: {
                     editorSymbol("xmark", color: .white)
                 }
                 .accessibilityLabel("Cancel new task")
@@ -69,7 +74,9 @@ struct FirstTaskView: View {
             }
             .buttonStyle(.plain)
         } else {
-            Button { editor.perform(.create) } label: {
+            Button {
+                editor.perform(.create)
+            } label: {
                 HStack(spacing: 9) {
                     Image(systemName: "plus").font(.system(size: 16, weight: .semibold))
                     Text("Create Task").font(.system(size: 18, weight: .medium))
@@ -120,9 +127,11 @@ struct FirstTaskName: View {
             .frame(width: TimerShape.nameField.width, height: TimerShape.nameField.height)
             .background(.black.opacity(0.18), in: Capsule())
             .overlay {
-                Capsule().strokeBorder(focused ? TimerStatus.mint : .white.opacity(0.48),
-                                       lineWidth: focused ? 1.5 : 1)
-                    .allowsHitTesting(false)
+                Capsule().strokeBorder(
+                    focused ? TimerStatus.mint : .white.opacity(0.48),
+                    lineWidth: focused ? 1.5 : 1
+                )
+                .allowsHitTesting(false)
             }
             .accessibilityLabel("Task name")
             .foregroundStyle(.white)

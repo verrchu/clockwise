@@ -62,8 +62,9 @@ private final class TaskNamePanel: NSPanel {
         let field = TimerShape.nameFieldFrame(in: parent.frame.size)
         let view = TimerHostingView(rootView: FirstTaskName(editor: editor))
         view.sizingOptions = []
-        super.init(contentRect: parent.convertToScreen(field),
-                   styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+        super.init(
+            contentRect: parent.convertToScreen(field),
+            styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         appearance = parent.appearance
         contentView = view
         backgroundColor = .clear
@@ -99,8 +100,9 @@ final class TimerPanel: NSPanel, NSWindowDelegate {
         let view = TimerHostingView(rootView: timer)
         view.sizingOptions = []
         let size = TimerView.size(for: session.timer)
-        super.init(contentRect: NSRect(origin: placement.origin(for: size), size: size),
-                   styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+        super.init(
+            contentRect: NSRect(origin: placement.origin(for: size), size: size),
+            styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         appearance = NSAppearance(named: .darkAqua)
         contentView = view
         backgroundColor = .clear

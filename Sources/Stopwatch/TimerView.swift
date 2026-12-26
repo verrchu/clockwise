@@ -68,7 +68,8 @@ struct TimerGlass<S: InsettableShape>: ViewModifier {
     }
 
     func body(content: Content) -> some View {
-        let opacity = Self.backingOpacity(contrast: contrast, reduceTransparency: reduceTransparency)
+        let opacity = Self.backingOpacity(
+            contrast: contrast, reduceTransparency: reduceTransparency)
         let rim = LinearGradient(
             colors: [0.82, 0.13, 0.025, 0.09, 0.70].map { Color.white.opacity($0) },
             startPoint: .top, endPoint: .bottom
@@ -120,8 +121,9 @@ struct ButtonSurface: ViewModifier {
     }
 
     private func gradient(_ opacity: [Double]) -> LinearGradient {
-        LinearGradient(colors: opacity.map { Color.white.opacity($0) },
-                       startPoint: .top, endPoint: .bottom)
+        LinearGradient(
+            colors: opacity.map { Color.white.opacity($0) },
+            startPoint: .top, endPoint: .bottom)
     }
 }
 
@@ -138,8 +140,10 @@ struct BreakFill: View {
 
     var body: some View {
         let blue = LinearGradient(
-            colors: [Color(red: 0.23, green: 0.53, blue: 0.94).opacity(0.67),
-                     Color(red: 0.13, green: 0.35, blue: 0.79).opacity(0.61)],
+            colors: [
+                Color(red: 0.23, green: 0.53, blue: 0.94).opacity(0.67),
+                Color(red: 0.13, green: 0.35, blue: 0.79).opacity(0.61),
+            ],
             startPoint: .top, endPoint: .bottom
         )
         // Advance across the full width, cutting out only the circular Play button.
@@ -200,7 +204,8 @@ struct TimerView: View {
                         .accessibilityLabel(status.action)
                         .accessibilityValue(value)
                 } else {
-                    readings(status, current, total, action: session.timer.primaryAction, value: value)
+                    readings(
+                        status, current, total, action: session.timer.primaryAction, value: value)
                 }
             }
             .frame(width: TimerShape.capsule.width, height: TimerShape.capsule.height)
@@ -307,7 +312,9 @@ struct TimerView: View {
 
     private var choices: some View {
         HStack(spacing: 0) {
-            Button { session.perform(.back) } label: {
+            Button {
+                session.perform(.back)
+            } label: {
                 symbol("arrow.left", color: TimerStatus.mint)
             }
             .accessibilityLabel("Back")
@@ -319,12 +326,16 @@ struct TimerView: View {
                 }
             } else {
                 HStack(spacing: 0) {
-                    Button { session.perform(.chooseBreak) } label: {
+                    Button {
+                        session.perform(.chooseBreak)
+                    } label: {
                         choiceLabel("Break", symbol: "cup.and.saucer.fill")
                     }
                     .help("Choose a break duration while work keeps counting")
                     .frame(width: TimerShape.columnWidth)
-                    Button { session.perform(.pause) } label: {
+                    Button {
+                        session.perform(.pause)
+                    } label: {
                         choiceLabel("Pause", symbol: "pause.fill")
                     }
                     .help("End this session without timing a break")
