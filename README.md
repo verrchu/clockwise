@@ -111,6 +111,8 @@ The installed app and development builds use the same file. Only one copy can us
 - If Stopwatch can’t open the file, it explains why and quits without replacing it. Close any
   other copy, check permissions or update Stopwatch as directed. For a damaged file, preserve
   the original before restoring a backup.
+- If Stopwatch reports multiple hard links, quit all copies of the app before using an
+  independent copy of the database. Two paths to the same file can interfere with recovery.
 - If a save fails, check free space and write access, then choose **Retry**. **Quit Without
   Saving** discards changes since the last successful save.
 

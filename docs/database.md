@@ -68,5 +68,13 @@ The next Play inserts a fresh row. Reopening again leaves the closed row unchang
 
 On open, Stopwatch locks its data directory and checks the file identity and version. It applies
 pending scripts in order, updating the header after each one. The scripts, version updates,
-validation and recovery all commit together. Failure rolls back the transaction. An unknown
-database or a newer version stops launch without replacing the file.
+validation and recovery all commit together. Failure rolls back the transaction.
+
+On first launch, Stopwatch builds the database in a temporary directory alongside its destination.
+Only after validation and commit does it move the file into place in one atomic operation. If
+another file has appeared there, it stays intact. A failed first migration can be retried on
+the next launch. An existing empty, unknown or newer database stops launch without replacement.
+
+Stopwatch rejects symbolic links and files with multiple hard links before recovery. This keeps
+another directory from providing a second path to a live session. Before writing, the running
+copy checks that its path still points to the original file.

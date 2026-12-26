@@ -41,7 +41,7 @@
 [Issue #74][i74] keeps the task list and work readings across launches. The
 [previous version][cup100] cleared them on quit. Stopwatch now saves work and breaks on
 the Mac every second, at each transition and on quit. After an interruption it recovers
-to the last successful save. [Source at `c6328c3`][s74]
+to the last successful save. [Source at `0ee979a`][s74]
 
 At 09:18, Writing has a three-minute session and 13 minutes of work. Reading has five.
 
@@ -71,8 +71,10 @@ These 2× captures use the same sample tasks across two launches on a synthetic 
 - **Quit and reopen** — Choose **Quit** in the menu or **Quit Stopwatch** in the timer’s
   context menu. The last tracked task reopens paused with its last work session and total,
   even after a break. Time while closed adds nothing. If only idle tasks exist, the list
-  returns with no selection. If the database cannot open, the app explains why and quits
-  without replacing it. A failed save offers **Retry** or **Quit Without Saving**.
+  returns with no selection.
+- **Database protection** — A failed first setup can be retried. If the database cannot open
+  safely, including when multiple hard links point to it, the app explains why and quits
+  without replacing the file. A failed save offers **Retry** or **Quit Without Saving**.
 
 ### Steaming cup during breaks
 
@@ -953,7 +955,7 @@ button to start, stop and resume. There was no app to run yet.
 [floating]: docs/changelog/pr-6-floating-timer.png
 [glass]: research/images/native-comparison.png
 [s100]: https://github.com/verrchu/stopwatch/tree/f76e706eeab83971014eb1da3ec7e432b2bdc3ff
-[s74]: https://github.com/verrchu/stopwatch/tree/c6328c3ccc5a551076baafbbe5a4378f76934496
+[s74]: https://github.com/verrchu/stopwatch/tree/0ee979ae7ef46e39ba7b0d5fd2fb2e251473e6ad
 [s82]: https://github.com/verrchu/stopwatch/tree/cec9bf790b225a719494890edf867958fdd71d6e
 [s98]: https://github.com/verrchu/stopwatch/tree/072fbd3b310b0b75a7ad692be30fd204f83a3e83
 [s75]: https://github.com/verrchu/stopwatch/tree/9ea0b590e048f052e9666e4e4b848aa4324dc8bd
