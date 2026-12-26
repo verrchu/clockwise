@@ -150,10 +150,12 @@ final class TimerSession: ObservableObject {
     /// Stop accepting input immediately. Repeated Quit requests share the same final write.
     func finish(at now: ContinuousClock.Instant = .now) -> Task<Bool, Never> {
         if let completion { return completion }
-        updates?.cancel()
+        var final: Sample?
         if !discarded, let interval {
-            enqueue(.transition(from: interval, to: nil, creatingTask: false, at: now, date: wallTime()))
-            sample.now = now
+            var next = sample
+            next.timer = .paused(timer.completedReading(at: now))
+            transition(to: next.timer, task: interval.task, creatingTask: false, at: now)
+            final = next
         }
         let completion = Task {
             let saved = await flush()
@@ -162,6 +164,11 @@ final class TimerSession: ObservableObject {
         }
         self.completion = completion
         acceptsChanges = false
+        if let final {
+            publish(final, at: now)
+        } else {
+            updates?.cancel()
+        }
         return completion
     }
 

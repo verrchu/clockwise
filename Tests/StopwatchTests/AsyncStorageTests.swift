@@ -126,6 +126,56 @@ func aHeldCheckpointAllowsLiveTicksSwitchAndQuit(withBreak: Bool) async throws {
 }
 
 @MainActor
+@Test(arguments: [false, true])
+func quitShowsTheFinalWorkReadingWhileAWriteIsHeld(duringBreak: Bool) async throws {
+    let folder = TestFolder()
+    let gate = StorageGate()
+    defer {
+        gate.resume()
+        folder.remove()
+    }
+    var samples = 0
+    let session = try await TimerSession(store: gate.store(in: folder), wallTime: {
+        samples += 1
+        return Date(timeIntervalSince1970: Double(samples))
+    })
+    let start = ContinuousClock.now + .seconds(60)
+    #expect(session.addTask("Writing", at: start))
+    session.checkpoint(at: start + .seconds(1))
+    try await gate.waitForEntry()
+    #expect(session.addTask("Reading", at: start + .seconds(3)))
+    session.selectTask("Writing", at: start + .seconds(5))
+    let workEnd = start + .milliseconds(6500)
+    if duringBreak {
+        for action in [Stopwatch.Action.choose, .chooseBreak, .takeBreak] {
+            session.perform(action, at: workEnd)
+        }
+        #expect(session.breakDuration == .zero)
+    }
+
+    let finalSample = samples + 1
+    let quit = session.finish(at: duringBreak ? workEnd + .milliseconds(1500) : workEnd)
+    #expect(session.finish(at: start + .seconds(90)) == quit)
+    #expect(samples == finalSample)
+    let pending = session.reading
+    #expect(session.timer == .paused(.init(session: .seconds(2), total: .seconds(5))))
+    #expect(session.total(for: "Writing") == .seconds(5))
+    #expect(session.breakDuration == nil)
+
+    gate.resume()
+    #expect(await quit.value)
+    let reopened = try await TimerSession(directory: folder.directory)
+    #expect(reopened.reading == pending)
+    #expect(reopened.total(for: "Writing") == pending.total)
+    #expect(reopened.total(for: "Reading") == .seconds(2))
+    let db = try folder.database()
+    #expect(try db.integers("SELECT ended_at FROM sessions ORDER BY id DESC LIMIT 1")
+        == [Int64(finalSample)])
+    let breaks = try db.integers("SELECT elapsed_seconds FROM sessions WHERE kind = 'break'")
+    #expect(breaks == (duringBreak ? [2] : []))
+}
+
+@MainActor
 @Test func aFullQueuePausesInputUntilSpaceReturnsAndPreservesAcceptedTasks() async throws {
     let folder = TestFolder()
     let gate = StorageGate()
