@@ -128,13 +128,21 @@ struct ButtonSurface: ViewModifier {
 struct BreakFill: View {
     let progress: CGFloat
 
+    private struct Track: Shape {
+        func path(in rect: CGRect) -> Path {
+            var path = Capsule().path(in: rect)
+            path.addEllipse(in: TimerShape.playInCapsule.offsetBy(dx: rect.minX, dy: rect.minY))
+            return path
+        }
+    }
+
     var body: some View {
         let blue = LinearGradient(
             colors: [Color(red: 0.23, green: 0.53, blue: 0.94).opacity(0.67),
                      Color(red: 0.13, green: 0.35, blue: 0.79).opacity(0.61)],
             startPoint: .top, endPoint: .bottom
         )
-        // Clip the whole track so the advancing edge stays straight, even behind Play.
+        // Advance across the full width, cutting out only the circular Play button.
         GeometryReader { area in
             let width = area.size.width * progress
             if width > 0 {
@@ -148,7 +156,7 @@ struct BreakFill: View {
                     }
             }
         }
-        .clipShape(Capsule())
+        .clipShape(Track(), style: FillStyle(eoFill: true))
         .allowsHitTesting(false)
         .accessibilityHidden(true)
     }
@@ -159,6 +167,14 @@ struct TimerView: View {
         width: TimerShape.capsule.width + 2 * TimerShape.margin,
         height: 1 + TimerShape.headerHeight + TimerShape.capsule.height + TimerShape.margin
     )
+    nonisolated static let breakSize = CGSize(
+        width: size.width + TimerShape.cupWidth, height: size.height
+    )
+
+    nonisolated static func size(for timer: Stopwatch) -> CGSize {
+        timer.breakStart == nil ? size : breakSize
+    }
+
     @ObservedObject var session: TimerSession
     @ObservedObject var clock: WallClock
     let editor: FirstTaskEditor
@@ -198,6 +214,11 @@ struct TimerView: View {
         .padding([.horizontal, .bottom], TimerShape.margin)
         .padding(.top, 1)
         .modifier(TimerGlass(shape: TimerShape.enclosure))
+        .clipShape(TimerShape.enclosure)
+        .padding(.leading, status.breakTime == nil ? 0 : TimerShape.cupWidth)
+        .background {
+            if status.breakTime != nil { BreakCup() }
+        }
         .foregroundStyle(.white)
         .contentShape(TimerShape.enclosure)
         // Keep the visual columns aligned with the panel's left-to-right pointer targets.

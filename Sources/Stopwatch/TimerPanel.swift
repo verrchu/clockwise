@@ -1,3 +1,4 @@
+import Combine
 import SwiftUI
 
 private final class TimerHostingView<Content: View>: NSHostingView<Content> {
@@ -85,6 +86,7 @@ final class TimerPanel: NSPanel, NSWindowDelegate {
     private let editor: FirstTaskEditor
     private var press = TimerPress()
     private var namePanel: TaskNamePanel?
+    private var breakChanges: AnyCancellable?
 
     override var canBecomeKey: Bool { false }
 
@@ -96,7 +98,7 @@ final class TimerPanel: NSPanel, NSWindowDelegate {
         editor = timer.editor
         let view = TimerHostingView(rootView: timer)
         view.sizingOptions = []
-        let size = TimerView.size
+        let size = TimerView.size(for: session.timer)
         super.init(contentRect: NSRect(origin: placement.origin(for: size), size: size),
                    styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         appearance = NSAppearance(named: .darkAqua)
@@ -111,9 +113,17 @@ final class TimerPanel: NSPanel, NSWindowDelegate {
         collectionBehavior = [.canJoinAllSpaces, .canJoinAllApplications]
         delegate = self
         editor.editingChanged = { [weak self] in self?.updateKeyboardFocus() }
+        breakChanges = session.breakChanges.sink { [weak self] in
+            guard let self else { return }
+            press = TimerPress()
+            let size = TimerView.size(for: self.session.timer)
+            // Reuse the right inset. A temporary clamp at the left edge isn't a drag.
+            setFrame(NSRect(origin: placement.origin(for: size), size: size), display: false)
+        }
     }
 
     func windowWillClose(_ notification: Notification) {
+        breakChanges?.cancel()
         editor.perform(.cancel)
         editor.editingChanged = nil
     }

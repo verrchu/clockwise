@@ -135,7 +135,8 @@ import Testing
     for action in [Stopwatch.Action.choose, .chooseBreak, .setBreakMinutes(30),
                    .setBreakMinutes(60), .takeBreak, .start, .choose, .pause] {
         session.perform(action)
-        #expect(overlaySize() == TimerView.size)
+        let expected = action == .takeBreak ? TimerView.breakSize : TimerView.size
+        #expect(overlaySize() == expected)
     }
 }
 

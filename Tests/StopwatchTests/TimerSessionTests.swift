@@ -1,5 +1,41 @@
+import Combine
+import Foundation
 import Testing
 @testable import Stopwatch
+
+@MainActor
+@Test func panelsResizeAfterTheNewBreakStateIsReadable() {
+    let session = TimerSession()
+    let work = TimerView.size
+    let rest = TimerView.breakSize
+    var sizes: [CGSize] = []
+    let observation = session.breakChanges.sink { sizes.append(TimerView.size(for: session.timer)) }
+    defer { observation.cancel() }
+
+    session.addTask("Writing")
+    session.perform(.choose)
+    session.perform(.chooseBreak)
+    session.perform(.setBreakMinutes(30))
+    #expect(sizes.isEmpty)
+    session.perform(.takeBreak)
+    #expect(session.addIdleTask("Reading"))
+    #expect(sizes == [rest])
+
+    // A display added mid-break must also start in the expanded layout.
+    var joined = [TimerView.size(for: session.timer)]
+    let second = session.breakChanges.sink { joined.append(TimerView.size(for: session.timer)) }
+    defer { second.cancel() }
+    session.selectTask("Reading")
+    #expect(sizes == [rest, work])
+    #expect(joined == [rest, work])
+
+    session.perform(.choose)
+    session.perform(.chooseBreak)
+    session.perform(.takeBreak)
+    session.perform(.start)
+    #expect(sizes == [rest, work, rest, work])
+    #expect(joined == sizes)
+}
 
 @MainActor
 @Test func twoDisplaysControlBothReadingsTogether() {

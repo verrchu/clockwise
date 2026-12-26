@@ -75,10 +75,10 @@ func breakReadingsAndProgress(
 }
 
 @MainActor
-@Test(arguments: [CGFloat(0), 0.25, 0.5, 1], [CGFloat(1), 2])
-func breakFillClipsToTheWholeCapsule(progress: CGFloat, scale: CGFloat) throws {
+@Test(arguments: [CGFloat(0), 10, 37, 62, 117.5, 235, 470], [CGFloat(1), 2])
+func breakFillCoversTheCapsuleExceptForPlay(edge: CGFloat, scale: CGFloat) throws {
     let size = TimerShape.capsule
-    let fill = BreakFill(progress: progress)
+    let fill = BreakFill(progress: edge / size.width)
         .frame(width: size.width, height: size.height)
         .background { Color.black }
     let renderer = ImageRenderer(content: fill)
@@ -91,11 +91,22 @@ func breakFillClipsToTheWholeCapsule(progress: CGFloat, scale: CGFloat) throws {
         return color.blueComponent > 0.3
     }
 
-    // Play is 37 points from the left. Sample on both sides of the quarter and half marks.
-    for x: CGFloat in [2, 37, 116, 119, 233, 237, 467] {
-        #expect(try filled(x, 41) == (x < size.width * progress))
+    // Sample both sides of the button, the quarter and half marks, and the far edge.
+    for x: CGFloat in [2, 8, 12, 15, 59, 64, 116, 119, 233, 237, 467] {
+        #expect(try filled(x, 41) == (x < edge))
     }
+    // The advancing edge continues in a straight line above and below the circular hole.
+    for x: CGFloat in [35, 39] {
+        #expect(try filled(x, 18) == (x < edge))
+        #expect(try filled(x, 63) == (x < edge))
+        #expect(try !filled(x, 22))
+        #expect(try !filled(x, 60))
+    }
+    for x: CGFloat in [18, 37, 56] { #expect(try !filled(x, 41)) }
+    // Outside the circle, inside the corners of its bounding box.
+    #expect(try filled(19, 23) == (19 < edge))
+    #expect(try filled(54, 59) == (54 < edge))
     #expect(try !filled(2, 2))
     #expect(try !filled(467, 2))
-    #expect(try filled(115, 2) == (progress >= 0.25))
+    #expect(try filled(115, 2) == (115 < edge))
 }
