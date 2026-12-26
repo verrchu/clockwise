@@ -108,9 +108,10 @@ If a save takes several seconds, the timer keeps counting. The next save for tha
 cover several ticks at once. If many changes are waiting, Stopwatch disables task controls
 until there’s room for more. You can still quit.
 
-**Quit** ends the current session or break at the moment you choose it. Stopwatch waits for
-earlier changes and the final save before closing. If the app closes unexpectedly, it recovers
-up to the last successful save. Time while the app was closed adds nothing to your readings.
+**Quit** ends the current session or break at the moment you choose it. The timer shows
+the final, rounded work readings while Stopwatch saves pending changes and closes. If the
+app closes unexpectedly, it recovers up to the last successful save. Time while the app was
+closed adds nothing to your readings.
 
 On reopening, the last task you tracked is paused. **Session** shows its last stretch of
 work, even if you quit during a break. **Play** starts at zero and keeps **Task total**.

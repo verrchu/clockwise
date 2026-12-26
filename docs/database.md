@@ -78,8 +78,10 @@ rolls back the entire transaction and leaves the previous pair intact.
 
 Only a waiting checkpoint at the end of the queue can be replaced, and only by a newer one
 for the same interval. At 32 waiting changes, task controls pause until there’s room. Clock
-updates and Quit still work. Quit stops input, captures the final time once and lets AppKit
-wait asynchronously for the writer to finish and release the database.
+updates and Quit still work. Quit stops input and captures the final time once. The timer
+shows the paused reading with the completed session rounded to the nearest second. During a
+break it returns to the last work reading. AppKit waits asynchronously for the writer to
+finish and release the database.
 
 A failed save pauses the queue. **Retry** repeats the same event with both original times.
 **Quit Without Saving** discards that event and all later changes. See the

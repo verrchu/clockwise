@@ -37,15 +37,17 @@ completion would charge storage delays to the user.
 2. Keep the display clock independent of disk latency. Save every second when storage keeps up.
    During a stall, replace only a waiting tick for the same session with a newer tick. Preserve
    every transition. Apply backpressure to new actions before accepting more than can be saved.
-3. Save a switch in one transaction. Match a checkpoint to the expected open session ID and
-   check the row count. A stale checkpoint must never change a newer session. Publish the
-   committed state on the main actor and keep earlier completions from replacing newer state.
+3. Publish each accepted action immediately on the main actor. Save a switch in one
+   transaction. Match a checkpoint to the expected open session ID and check the row count.
+   A stale checkpoint must never change a newer session. A save completion must never replace
+   the live reading.
 4. On error, pause the consumer. Retry the original command with its captured time. A timer
    task can be cancelled when switching tasks, so keep the persistence consumer independent.
    GRDB supports cancellation of async work, including rolling back interrupted writes.
-5. For [Quit][quit], stop accepting actions, capture the final time and return
-   `.terminateLater`. Drain earlier commands, save the final state and [reply to AppKit][reply]
-   exactly once on the main actor. Keep Retry and Quit Without Saving available on failure.
+5. For [Quit][quit], stop accepting actions and capture the final time once. Show the paused
+   work readings with the same rounding used for storage. Return `.terminateLater`, drain
+   earlier commands, save the final state and [reply to AppKit][reply] exactly once on the
+   main actor. Keep Retry and Quit Without Saving available on failure.
 
 ## Local check
 
