@@ -214,7 +214,6 @@ struct TimerView: View {
         .padding([.horizontal, .bottom], TimerShape.margin)
         .padding(.top, 1)
         .modifier(TimerGlass(shape: TimerShape.enclosure))
-        .clipShape(TimerShape.enclosure)
         .padding(.leading, status.breakTime == nil ? 0 : TimerShape.cupWidth)
         .background {
             if status.breakTime != nil { BreakCup() }
