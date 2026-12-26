@@ -8,7 +8,8 @@ final class StopwatchApp: NSObject, NSApplicationDelegate {
     private var menu: TimerMenu?
     private var panels: [DisplayID: TimerPanel] = [:]
     private var statusItem: NSStatusItem?
-    private var discardChanges = false
+    private var startup: Task<Void, Never>?
+    private var quitting = false
 
     static func main() {
         let app = NSApplication.shared
@@ -19,24 +20,44 @@ final class StopwatchApp: NSObject, NSApplicationDelegate {
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        do {
-            let directory = URL.applicationSupportDirectory
-                .appending(component: "com.github.verrchu.stopwatch", directoryHint: .isDirectory)
-            let session = try TimerSession(directory: directory)
-            session.retrySave = { [weak self] in self?.retrySave() ?? false }
-            self.session = session
-            menu = TimerMenu(session: session)
-            statusItem = menu?.install()
-            updatePanels()
-        } catch {
-            showOpenError(error as? StorageError ?? .unavailable)
-            NSApp.terminate(nil)
+        startup = Task { [self] in
+            do {
+                let session = try await TimerSession(store: SessionStore())
+                self.session = session
+                guard !quitting else { return }
+                session.retrySave = { [weak self] in self?.retrySave() ?? false }
+                menu = TimerMenu(session: session)
+                statusItem = menu?.install()
+                updatePanels()
+            } catch {
+                guard !quitting else { return }
+                showOpenError(error as? StorageError ?? .unavailable)
+                requestQuit()
+            }
         }
     }
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
-        guard !discardChanges, let session else { return .terminateNow }
-        return session.finish() || discardChanges ? .terminateNow : .terminateCancel
+        guard !quitting else { return .terminateLater }
+        quitting = true
+        // Capture the time in the delegate callback, before yielding to the run loop.
+        let finish = session?.finish()
+        Task {
+            await startup?.value
+            let final = finish ?? session?.finish()
+            _ = await final?.value
+            sender.reply(toApplicationShouldTerminate: true)
+        }
+        return .terminateLater
+    }
+
+    private func requestQuit() {
+        // Leave the startup or save task before AppKit enters its termination run loop.
+        RunLoop.main.perform { [weak self] in
+            MainActor.assumeIsolated {
+                if self?.quitting == false { NSApp.terminate(nil) }
+            }
+        }
     }
 
     private func showOpenError(_ error: StorageError) {
@@ -71,8 +92,7 @@ final class StopwatchApp: NSObject, NSApplicationDelegate {
         alert.addButton(withTitle: "Quit Without Saving")
         NSApp.activate()
         if alert.runModal() == .alertFirstButtonReturn { return true }
-        discardChanges = true
-        Task { NSApp.terminate(nil) }
+        requestQuit()
         return false
     }
 
@@ -81,7 +101,7 @@ final class StopwatchApp: NSObject, NSApplicationDelegate {
     }
 
     private func updatePanels() {
-        guard let session else { return }
+        guard !quitting, let session else { return }
         let displays = DisplayID.visibleFrames()
         for id in panels.keys where displays[id] == nil {
             panels.removeValue(forKey: id)?.close()

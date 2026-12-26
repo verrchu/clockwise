@@ -11,6 +11,13 @@ struct TestFolder {
 
     func database() throws -> DatabaseQueue { try DatabaseQueue(path: file.path) }
 
+    func restore(migrator: DatabaseMigrator = Migrations.migrator) async throws -> SessionStore.Saved {
+        let store = SessionStore(directory: directory)
+        let saved = try await store.restore(migrator: migrator)
+        await store.close()
+        return saved
+    }
+
     func remove() { try? FileManager.default.removeItem(at: directory) }
 }
 
@@ -28,15 +35,15 @@ extension DatabaseQueue {
     }
 }
 
-@Test func initialSchemaMatchesTheDiagramAndEnforcesOneActiveSession() throws {
+@Test func initialSchemaMatchesTheDiagramAndEnforcesOneActiveSession() async throws {
     let folder = TestFolder()
     defer { folder.remove() }
-    let store = try SessionStore(directory: folder.directory)
-    let empty = try store.restore()
+    let store = SessionStore(directory: folder.directory)
+    let empty = try await store.restore()
     #expect(empty.names.isEmpty)
     #expect(empty.selected == nil)
-    try store.addTask("Writing")
-    try store.addTask("Reading")
+    try await store.apply(.addTask("Writing"))
+    try await store.apply(.addTask("Reading"))
 
     let db = try folder.database()
     #expect(try db.strings("SELECT identifier FROM grdb_migrations") == ["v001"])
@@ -80,7 +87,7 @@ extension DatabaseQueue {
     }
 }
 
-@Test func firstGRDBLaunchLeavesTheLegacyStoreAloneAndSubsequentLaunchesRestoreNewTasks() throws {
+@Test func firstGRDBLaunchLeavesTheLegacyStoreAloneAndSubsequentLaunchesRestoreNewTasks() async throws {
     let folder = TestFolder()
     defer { folder.remove() }
     let legacy = folder.directory.appending(component: "stopwatch.sqlite")
@@ -95,26 +102,28 @@ extension DatabaseQueue {
     try old.close()
     let before = try Data(contentsOf: legacy)
     do {
-        let store = try SessionStore(directory: folder.directory)
-        let saved = try store.restore()
+        let store = SessionStore(directory: folder.directory)
+        let saved = try await store.restore()
         #expect(saved.names.isEmpty)
         #expect(saved.selected == nil)
-        try store.addTask("New")
+        try await store.apply(.addTask("New"))
+        await store.close()
     }
     for _ in 0..<2 {
-        let saved = try SessionStore(directory: folder.directory).restore()
+        let saved = try await folder.restore()
         #expect(saved.names == ["New"])
         #expect(try Data(contentsOf: legacy) == before)
     }
 }
 
-@Test func migrationsRunOnceInOrderAndRetryOnlyTheFailedStep() throws {
+@Test func migrationsRunOnceInOrderAndRetryOnlyTheFailedStep() async throws {
     let folder = TestFolder()
     defer { folder.remove() }
     do {
-        let store = try SessionStore(directory: folder.directory)
-        _ = try store.restore()
-        try store.addTask("Reading")
+        let store = SessionStore(directory: folder.directory)
+        _ = try await store.restore()
+        try await store.apply(.addTask("Reading"))
+        await store.close()
     }
     let db = try folder.database()
     let ids = "SELECT identifier FROM grdb_migrations ORDER BY rowid"
@@ -126,8 +135,8 @@ extension DatabaseQueue {
     broken.registerMigration("v003") { db in
         try db.execute(sql: "DELETE FROM tasks; SELECT * FROM absent")
     }
-    #expect(throws: StorageError.damaged) {
-        _ = try SessionStore(directory: folder.directory).restore(migrator: broken)
+    await #expect(throws: StorageError.damaged) {
+        _ = try await folder.restore(migrator: broken)
     }
     #expect(try db.strings(ids) == ["v001", "v002"])
     #expect(try db.strings("SELECT name FROM tasks") == ["Reading"])
@@ -135,14 +144,14 @@ extension DatabaseQueue {
         try db.execute(sql: "INSERT INTO history SELECT version + 1 FROM history")
     }
     for _ in 0..<2 {
-        let saved = try SessionStore(directory: folder.directory).restore(migrator: upgrade)
+        let saved = try await folder.restore(migrator: upgrade)
         #expect(saved.names == ["Reading"])
         #expect(try db.strings(ids) == ["v001", "v002", "v003"])
         #expect(try db.integers("SELECT version FROM history ORDER BY rowid") == [2, 3])
     }
     let before = try Data(contentsOf: folder.file)
-    #expect(throws: StorageError.newerVersion) {
-        _ = try SessionStore(directory: folder.directory).restore()
+    await #expect(throws: StorageError.newerVersion) {
+        _ = try await folder.restore()
     }
     #expect(try Data(contentsOf: folder.file) == before)
 }
@@ -152,36 +161,36 @@ extension DatabaseQueue {
     "DELETE FROM grdb_migrations",
     "UPDATE grdb_migrations SET identifier = 'v002'",
 ])
-func incompleteHistoryCannotReplayTheInitialMigration(_ change: String) throws {
+func incompleteHistoryCannotReplayTheInitialMigration(_ change: String) async throws {
     let folder = TestFolder()
     defer { folder.remove() }
-    _ = try SessionStore(directory: folder.directory).restore()
+    _ = try await folder.restore()
     try folder.database().execute(change)
     var migrator = Migrations.migrator
     migrator.registerMigration("v002") { db in try db.execute(sql: "DELETE FROM tasks") }
     let before = try Data(contentsOf: folder.file)
-    #expect(throws: StorageError.damaged) {
-        _ = try SessionStore(directory: folder.directory).restore(migrator: migrator)
+    await #expect(throws: StorageError.damaged) {
+        _ = try await folder.restore(migrator: migrator)
     }
     #expect(try Data(contentsOf: folder.file) == before)
 }
 
 @Test(arguments: [Data(), Data("not a database".utf8)])
-func damagedFilesAreNeverReplaced(_ bytes: Data) throws {
+func damagedFilesAreNeverReplaced(_ bytes: Data) async throws {
     let folder = TestFolder()
     defer { folder.remove() }
     try FileManager.default.createDirectory(at: folder.directory, withIntermediateDirectories: false)
     try bytes.write(to: folder.file)
-    #expect(throws: StorageError.damaged) {
-        _ = try SessionStore(directory: folder.directory).restore()
+    await #expect(throws: StorageError.damaged) {
+        _ = try await folder.restore()
     }
     #expect(try Data(contentsOf: folder.file) == bytes)
 }
 
-@Test func unexpectedDatabaseAndInvalidTaskNamesArePreserved() throws {
+@Test func unexpectedDatabaseAndInvalidTaskNamesArePreserved() async throws {
     let folder = TestFolder()
     defer { folder.remove() }
-    _ = try SessionStore(directory: folder.directory).restore()
+    _ = try await folder.restore()
     let db = try folder.database()
     for change in [
         "PRAGMA application_id = 123",
@@ -190,61 +199,64 @@ func damagedFilesAreNeverReplaced(_ bytes: Data) throws {
     ] {
         try db.execute(change)
         let before = try Data(contentsOf: folder.file)
-        #expect(throws: StorageError.damaged) {
-            _ = try SessionStore(directory: folder.directory).restore()
+        await #expect(throws: StorageError.damaged) {
+            _ = try await folder.restore()
         }
         #expect(try Data(contentsOf: folder.file) == before)
     }
 }
 
-@Test func aBusyDatabaseCannotBeRecoveredUntilItsWriterFinishes() throws {
+@Test func aBusyDatabaseCannotBeRecoveredUntilItsWriterFinishes() async throws {
     let folder = TestFolder()
     defer { folder.remove() }
-    _ = try SessionStore(directory: folder.directory).restore()
-    let db = try folder.database()
-    try db.write { writer in
-        try writer.execute(sql: "INSERT INTO tasks(name, creation_order) VALUES ('Writing', 0)")
-        #expect(throws: StorageError.inUse) {
-            _ = try SessionStore(directory: folder.directory).restore()
-        }
+    _ = try await folder.restore()
+    var configuration = Configuration()
+    configuration.allowsUnsafeTransactions = true
+    let db = try DatabaseQueue(path: folder.file.path, configuration: configuration)
+    try await db.writeWithoutTransaction { writer in
+        try writer.execute(sql: "BEGIN; INSERT INTO tasks(name, creation_order) VALUES ('Writing', 0)")
     }
-    let restored = try SessionStore(directory: folder.directory).restore()
+    await #expect(throws: StorageError.inUse) {
+        _ = try await folder.restore()
+    }
+    try await db.writeWithoutTransaction { try $0.execute(sql: "COMMIT") }
+    let restored = try await folder.restore()
     #expect(restored.names == ["Writing"])
 }
 
-@Test func aReadOnlyStoreFailsWithoutChangingTheFile() throws {
+@Test func aReadOnlyStoreFailsWithoutChangingTheFile() async throws {
     let folder = TestFolder()
     defer { folder.remove() }
-    _ = try SessionStore(directory: folder.directory).restore()
+    _ = try await folder.restore()
     let before = try Data(contentsOf: folder.file)
     try FileManager.default.setAttributes([.posixPermissions: 0o400], ofItemAtPath: folder.file.path)
-    #expect(throws: StorageError.unavailable) {
-        _ = try SessionStore(directory: folder.directory).restore()
+    await #expect(throws: StorageError.unavailable) {
+        _ = try await folder.restore()
     }
     #expect(try Data(contentsOf: folder.file) == before)
 }
 
-@Test func aLinkedFileCannotRedirectRecoveryToAnotherStore() throws {
+@Test func aLinkedFileCannotRedirectRecoveryToAnotherStore() async throws {
     let source = TestFolder()
     let alias = TestFolder()
     defer {
         source.remove()
         alias.remove()
     }
-    _ = try SessionStore(directory: source.directory).restore()
+    _ = try await source.restore()
     let data = try Data(contentsOf: source.file)
     try FileManager.default.createDirectory(at: alias.directory, withIntermediateDirectories: false)
     try FileManager.default.createSymbolicLink(at: alias.file, withDestinationURL: source.file)
-    #expect(throws: StorageError.unavailable) {
-        _ = try SessionStore(directory: alias.directory).restore()
+    await #expect(throws: StorageError.unavailable) {
+        _ = try await alias.restore()
     }
     #expect(try Data(contentsOf: source.file) == data)
 }
 
-@Test func recoveryRejectsAnOpenRowFollowedByALaterSession() throws {
+@Test func recoveryRejectsAnOpenRowFollowedByALaterSession() async throws {
     let folder = TestFolder()
     defer { folder.remove() }
-    _ = try SessionStore(directory: folder.directory).restore()
+    _ = try await folder.restore()
     let db = try folder.database()
     try db.execute("""
         INSERT INTO tasks(name, creation_order) VALUES ('Writing', 0);
@@ -252,69 +264,71 @@ func damagedFilesAreNeverReplaced(_ bytes: Data) throws {
         INSERT INTO sessions(task_id, kind, started_at, ended_at, last_saved_at)
         VALUES (1, 'work', 1, 1, 1);
         """)
-    #expect(throws: StorageError.damaged) {
-        _ = try SessionStore(directory: folder.directory).restore()
+    await #expect(throws: StorageError.damaged) {
+        _ = try await folder.restore()
     }
     #expect(try db.integers("SELECT id FROM sessions WHERE ended_at IS NULL") == [1])
 }
 
-@Test func aFailedOrAbandonedFirstLaunchLeavesNoFileAndCanRetry() throws {
+@Test func aFailedOrAbandonedFirstLaunchLeavesNoFileAndCanRetry() async throws {
     let folder = TestFolder()
     defer { folder.remove() }
     let files = FileManager.default
     do {
-        let abandoned = try SessionStore(directory: folder.directory)
+        let abandoned = SessionStore(directory: folder.directory)
         withExtendedLifetime(abandoned) {}
     }
-    #expect(try files.contentsOfDirectory(atPath: folder.directory.path).isEmpty)
+    #expect(!files.fileExists(atPath: folder.directory.path))
     var broken = Migrations.migrator
     broken.registerMigration("v002") { db in try db.execute(sql: "SELECT * FROM missing_table") }
-    #expect(throws: StorageError.damaged) {
-        _ = try SessionStore(directory: folder.directory).restore(migrator: broken)
+    await #expect(throws: StorageError.damaged) {
+        _ = try await folder.restore(migrator: broken)
     }
     #expect(try files.contentsOfDirectory(atPath: folder.directory.path).isEmpty)
-    let store = try SessionStore(directory: folder.directory)
-    let saved = try store.restore()
+    let store = SessionStore(directory: folder.directory)
+    let saved = try await store.restore()
     #expect(saved.names.isEmpty)
-    try store.addTask("Planning")
+    try await store.apply(.addTask("Planning"))
     #expect(try files.contentsOfDirectory(atPath: folder.directory.path) == ["tracking.sqlite"])
 }
 
 @MainActor
-@Test func aHardLinkCannotRecoverAnotherOwnersRunningSession() throws {
+@Test func aHardLinkCannotRecoverAnotherOwnersRunningSession() async throws {
     let source = TestFolder()
     let alias = TestFolder()
     defer {
         source.remove()
         alias.remove()
     }
-    let session = try TimerSession(directory: source.directory)
+    let session = try await TimerSession(directory: source.directory)
     let start = ContinuousClock.now
     #expect(session.addTask("Writing", at: start))
     session.checkpoint(at: start + .seconds(5))
+    #expect(await session.flush())
     try FileManager.default.createDirectory(at: alias.directory, withIntermediateDirectories: false)
     try FileManager.default.linkItem(at: source.file, to: alias.file)
-    #expect(throws: StorageError.linked) {
-        _ = try TimerSession(directory: alias.directory)
+    await #expect(throws: StorageError.linked) {
+        _ = try await TimerSession(directory: alias.directory)
     }
     session.checkpoint(at: start + .seconds(8))
+    #expect(await session.flush())
     let db = try source.database()
     #expect(try db.integers("SELECT elapsed_seconds FROM sessions WHERE ended_at IS NULL") == [8])
-    #expect(session.finish(at: start + .seconds(10)))
+    #expect(await session.finish(at: start + .seconds(10)).value)
     #expect(try db.integers("SELECT elapsed_seconds FROM sessions WHERE ended_at IS NOT NULL") == [10])
 }
 
-@Test func firstLaunchCannotOverwriteAFileThatAppearsDuringMigration() throws {
+@Test func firstLaunchCannotOverwriteAFileThatAppearsDuringMigration() async throws {
     let folder = TestFolder()
     defer { folder.remove() }
-    let store = try SessionStore(directory: folder.directory)
+    let store = SessionStore(directory: folder.directory)
     // A second file appears at the destination after the initial absence check.
     let destination = folder.file
     let original = Data("preserve this file".utf8)
     var migrator = Migrations.migrator
     migrator.registerMigration("v002") { _ in try original.write(to: destination) }
-    #expect(throws: StorageError.unavailable) {
-        _ = try store.restore(migrator: migrator)
+    await #expect(throws: StorageError.unavailable) {
+        _ = try await store.restore(migrator: migrator)
     }
     #expect(try Data(contentsOf: destination) == original)
     let files = try FileManager.default.contentsOfDirectory(atPath: folder.directory.path)
@@ -322,13 +336,14 @@ func damagedFilesAreNeverReplaced(_ bytes: Data) throws {
 }
 
 @MainActor
-@Test func aRunningOwnerRefusesAReplacementAtTheSamePath() throws {
+@Test func aRunningOwnerRefusesAReplacementAtTheSamePath() async throws {
     let folder = TestFolder()
     defer { folder.remove() }
-    let session = try TimerSession(directory: folder.directory)
+    let session = try await TimerSession(directory: folder.directory)
     #expect(session.addTask("Writing"))
+    #expect(await session.flush())
     let replacement = Data("preserve this file".utf8)
     try replacement.write(to: folder.file, options: .atomic)
-    #expect(!session.finish())
+    #expect(await !session.finish().value)
     #expect(try Data(contentsOf: folder.file) == replacement)
 }

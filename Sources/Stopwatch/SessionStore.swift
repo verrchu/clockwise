@@ -31,7 +31,27 @@ enum Migrations {
     }
 }
 
-final class SessionStore {
+/// The timer can accept a switch before SQLite has assigned the new row its ID.
+/// Keep a distinct identity until the writer can pair it with the committed row.
+struct SessionInterval: Sendable {
+    let token = UUID()
+    let task: String
+    let since: ContinuousClock.Instant
+    let plannedSeconds: Int64?
+}
+
+enum SessionEvent: Sendable {
+    case addTask(String)
+    case checkpoint(SessionInterval, at: ContinuousClock.Instant, date: Date)
+    case transition(from: SessionInterval?, to: SessionInterval?, creatingTask: Bool,
+                    at: ContinuousClock.Instant, date: Date)
+}
+
+actor SessionStore {
+    // File checks, opening, migration and closing can all block independently of SQL.
+    private nonisolated let executor = DispatchSerialQueue(label: "Stopwatch.SessionStore")
+    nonisolated var unownedExecutor: UnownedSerialExecutor { executor.asUnownedSerialExecutor() }
+
     struct Saved {
         var names: [String] = []
         var totals: [String: Duration] = [:]
@@ -39,11 +59,28 @@ final class SessionStore {
         var lastSession: Duration = .zero
     }
 
-    private let file: URL
-    private let lock: FileHandle
+    private let directory: URL?
+    private let configuration: Configuration
+    private lazy var file: URL = {
+        let directory = self.directory ?? URL.applicationSupportDirectory
+            .appending(component: "com.github.verrchu.stopwatch", directoryHint: .isDirectory)
+        return directory.appending(component: "tracking.sqlite", directoryHint: .notDirectory)
+    }()
+    private var lock: FileHandle?
     private var owner: (queue: DatabaseQueue, info: stat)?
+    private var active: (token: UUID, id: Int64)?
 
-    init(directory: URL) throws {
+    init(directory: URL? = nil, configuration: Configuration = Configuration()) {
+        self.directory = directory
+        var config = configuration
+        config.prepareDatabase { db in
+            try db.execute(sql: "PRAGMA trusted_schema = OFF")
+        }
+        self.configuration = config
+    }
+
+    private func lockDirectory() throws {
+        let directory = file.deletingLastPathComponent()
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true,
                                                 attributes: [.posixPermissions: 0o700])
         // Exclude another Stopwatch process before inspecting any files. The system releases
@@ -54,24 +91,39 @@ final class SessionStore {
             throw errno == EWOULDBLOCK ? StorageError.inUse : StorageError.unavailable
         }
         lock = FileHandle(fileDescriptor: descriptor, closeOnDealloc: true)
-        file = directory.appending(component: "tracking.sqlite")
     }
 
-    func restore(migrator: DatabaseMigrator = Migrations.migrator) throws -> Saved {
+    func restore(migrator: DatabaseMigrator = Migrations.migrator) async throws -> Saved {
+        guard lock == nil else { throw StorageError.inUse }
         do {
-            let fresh = try fileInfo() == nil ? try create(migrator) : nil
+            try lockDirectory()
+            let fresh = try fileInfo() == nil ? try await create(migrator) : nil
             // A second name for the same database would bypass the directory lock.
             guard let info = try fileInfo() else { throw StorageError.unavailable }
             guard info.st_nlink == 1 else { throw StorageError.linked }
-            let queue = try Self.openQueue(file)
-            let saved = try fresh ?? Self.load(queue, migrator: migrator)
+            let queue = try openQueue(file)
+            let saved = if let fresh {
+                fresh
+            } else {
+                try await load(queue, migrator: migrator)
+            }
             owner = (queue, info)
             return saved
         } catch {
+            close()
             // Do not forward database diagnostics or task data to the UI.
             throw StorageError(error)
         }
     }
+
+    // Release GRDB's connection before releasing the directory lock, on this executor.
+    func close() {
+        owner = nil
+        active = nil
+        lock = nil
+    }
+
+    isolated deinit { close() }
 
     private func fileInfo() throws -> stat? {
         var info = stat()
@@ -85,12 +137,8 @@ final class SessionStore {
         return info
     }
 
-    private static func openQueue(_ file: URL) throws -> DatabaseQueue {
-        var config = Configuration()
-        config.prepareDatabase { db in
-            try db.execute(sql: "PRAGMA trusted_schema = OFF")
-        }
-        return try DatabaseQueue(path: file.path, configuration: config)
+    private func openQueue(_ file: URL) throws -> DatabaseQueue {
+        try DatabaseQueue(path: file.path, configuration: configuration)
     }
 
     private func connection() throws -> DatabaseQueue {
@@ -100,31 +148,31 @@ final class SessionStore {
         // Adding or removing a hard link can invalidate an open macOS SQLite connection.
         // Only the original owner may reconnect, using the same file and journal path.
         if info.st_nlink == owner.info.st_nlink { return owner.queue }
-        let reopened = try Self.openQueue(file)
+        let reopened = try openQueue(file)
         self.owner = (reopened, info)
         return reopened
     }
 
-    private func create(_ migrator: DatabaseMigrator) throws -> Saved {
+    private func create(_ migrator: DatabaseMigrator) async throws -> Saved {
         // Stage the initial schema and its journal together, away from the destination.
         let staging = file.deletingLastPathComponent()
             .appending(component: ".initial-\(UUID().uuidString)", directoryHint: .isDirectory)
         try FileManager.default.createDirectory(at: staging, withIntermediateDirectories: false)
         defer { try? FileManager.default.removeItem(at: staging) }
         let temporary = staging.appending(component: file.lastPathComponent)
-        let queue = try Self.openQueue(temporary)
+        let queue = try openQueue(temporary)
         try migrator.migrate(queue)
-        let saved = try queue.write { db in try Self.readAndRecover(db) }
+        let saved = try await queue.write { db in try Self.readAndRecover(db) }
         try queue.close()
         guard renamex_np(temporary.path, file.path, UInt32(RENAME_EXCL)) == 0
         else { throw StorageError.unavailable }
         return saved
     }
 
-    private static func load(_ queue: DatabaseQueue, migrator: DatabaseMigrator) throws -> Saved {
+    private func load(_ queue: DatabaseQueue, migrator: DatabaseMigrator) async throws -> Saved {
         // Before GRDB can create a migration table, verify this is an existing Stopwatch store
         // with a complete prefix of our known history. Never rerun v001 on a damaged file.
-        try queue.read { db in
+        try await queue.read { db in
             guard try Int.fetchOne(db, sql: "PRAGMA application_id") == 0x53545743
             else { throw StorageError.damaged }
             let applied = try migrator.appliedIdentifiers(db)
@@ -133,7 +181,7 @@ final class SessionStore {
             else { throw StorageError.damaged }
         }
         try migrator.migrate(queue)
-        return try queue.write { db in try readAndRecover(db) }
+        return try await queue.write { db in try Self.readAndRecover(db) }
     }
 
     private struct Reading: FetchableRecord {
@@ -189,27 +237,26 @@ final class SessionStore {
         return saved
     }
 
-    func addTask(_ name: String) throws {
-        try connection().write { db in try db.addTask(name) }
-    }
-
-    func save(_ timer: Stopwatch, at now: ContinuousClock.Instant, date: Date, ending: Bool) throws {
-        try connection().write { db in try db.save(timer, at: now, date: date, ending: ending) }
-    }
-
-    func transition(from previous: Stopwatch, to next: Stopwatch, task: String,
-                    creatingTask: Bool, at now: ContinuousClock.Instant, date: Date) throws {
-        try connection().write { db in
-            if creatingTask { try db.addTask(task) }
-            try db.save(previous, at: now, date: date, ending: true)
-            guard next.isRunning || next.breakStart != nil else { return }
-            let planned = next.plannedBreakDuration?.components.seconds
-            let timestamp = date.timeIntervalSince1970
-            try db.execute(sql: """
-                INSERT INTO sessions(task_id, kind, started_at, last_saved_at, planned_seconds)
-                SELECT id, ?, ?, ?, ? FROM tasks WHERE name = ?
-                """, arguments: [next.isRunning ? "work" : "break", timestamp, timestamp, planned, task])
-            guard db.changesCount == 1 else { throw StorageError.damaged }
+    func apply(_ event: SessionEvent) async throws {
+        let current = active
+        active = try await connection().write { db in
+            switch event {
+            case let .addTask(name):
+                try db.addTask(name)
+                return current
+            case let .checkpoint(interval, now, date):
+                guard let current, current.token == interval.token else { throw StorageError.damaged }
+                try db.save(interval, id: current.id, at: now, date: date, ending: false)
+                return current
+            case let .transition(previous, next, creatingTask, now, date):
+                guard current?.token == previous?.token else { throw StorageError.damaged }
+                if let current, let previous {
+                    try db.save(previous, id: current.id, at: now, date: date, ending: true)
+                }
+                guard let next else { return nil }
+                if creatingTask { try db.addTask(next.task) }
+                return (next.token, try db.start(next, date: date))
+            }
         }
     }
 }
@@ -223,20 +270,27 @@ private extension Database {
         guard changesCount == 1 else { throw StorageError.damaged }
     }
 
-    func save(_ timer: Stopwatch, at now: ContinuousClock.Instant, date: Date, ending: Bool) throws {
-        let elapsed: Duration
-        switch timer {
-        case let .running(since, _, _), let .onBreak(_, since, _):
-            elapsed = since.duration(to: now)
-        case .paused, .ready: return
-        }
+    func start(_ interval: SessionInterval, date: Date) throws -> Int64 {
+        let kind = interval.plannedSeconds == nil ? "work" : "break"
+        let timestamp = date.timeIntervalSince1970
+        try execute(sql: """
+            INSERT INTO sessions(task_id, kind, started_at, last_saved_at, planned_seconds)
+            SELECT id, ?, ?, ?, ? FROM tasks WHERE name = ?
+            """, arguments: [kind, timestamp, timestamp, interval.plannedSeconds, interval.task])
+        guard changesCount == 1 else { throw StorageError.damaged }
+        return lastInsertedRowID
+    }
+
+    func save(_ interval: SessionInterval, id: Int64, at now: ContinuousClock.Instant,
+              date: Date, ending: Bool) throws {
+        let elapsed = interval.since.duration(to: now)
         // Checkpoint the displayed whole seconds. A normal stop rounds the original interval once.
         let seconds = ending ? elapsed.roundedSeconds : elapsed.components.seconds
         let timestamp = date.timeIntervalSince1970
         try execute(sql: """
             UPDATE sessions SET elapsed_seconds = ?, last_saved_at = ?, ended_at = ?
-            WHERE ended_at IS NULL
-            """, arguments: [seconds, timestamp, ending ? timestamp : nil])
+            WHERE id = ? AND ended_at IS NULL
+            """, arguments: [seconds, timestamp, ending ? timestamp : nil, id])
         guard changesCount == 1 else { throw StorageError.damaged }
     }
 }

@@ -24,6 +24,7 @@ struct TaskMenuView: View {
                 cancel()
                 return false
             }
+            guard session.acceptsChanges else { return false }
             guard session.addIdleTask(name) else {
                 invalid = true
                 return false
@@ -56,17 +57,20 @@ struct TaskMenuView: View {
             .font(.system(size: 14, weight: .semibold))
             .padding(.horizontal, 13)
             .padding(.vertical, 9)
-            if !empty {
-                tasks
-                divider
+            Group {
+                if !empty {
+                    tasks
+                    divider
+                }
+                if draft.target != nil {
+                    editor.frame(minHeight: empty ? 54 : nil)
+                } else if empty {
+                    createTask
+                } else {
+                    command("New Task…", symbol: "plus") { draft.target = .additional }
+                }
             }
-            if draft.target != nil {
-                editor.frame(minHeight: empty ? 54 : nil)
-            } else if empty {
-                createTask
-            } else {
-                command("New Task…", symbol: "plus") { draft.target = .additional }
-            }
+            .disabled(!session.acceptsChanges)
             divider
             command("Quit", symbol: "power", shortcut: "⌘Q") { NSApp.terminate(nil) }
                 .keyboardShortcut("q")

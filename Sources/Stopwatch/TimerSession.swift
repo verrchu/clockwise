@@ -24,18 +24,29 @@ final class TimerSession: ObservableObject {
     @Published private var sample = Sample()
     private let breakChanged = PassthroughSubject<Void, Never>()
     private var updates: Task<Void, Never>?
-    private var store: SessionStore?
+
+    private let store: SessionStore?
     private let wallTime: () -> Date
-    private var saving = false
+    private var interval: SessionInterval?
+    private var pending: [SessionEvent] = []
+    private var writer: Task<Void, Never>?
+    private var completion: Task<Bool, Never>?
+    private var discarded = false
+    private static let pendingLimit = 32
+    @Published private(set) var acceptsChanges = true
     var retrySave: () -> Bool = { false }
 
     init() {
+        store = nil
         wallTime = Date.init
     }
 
-    init(directory: URL, wallTime: @escaping () -> Date = Date.init) throws {
-        let store = try SessionStore(directory: directory)
-        var saved = try store.restore()
+    convenience init(directory: URL, wallTime: @escaping () -> Date = Date.init) async throws {
+        try await self.init(store: SessionStore(directory: directory), wallTime: wallTime)
+    }
+
+    init(store: SessionStore, wallTime: @escaping () -> Date = Date.init) async throws {
+        var saved = try await store.restore()
         self.store = store
         self.wallTime = wallTime
         sample.names = saved.names
@@ -66,15 +77,17 @@ final class TimerSession: ObservableObject {
         validatedName(draft, among: tasks)
     }
 
+    /// True means accepted for tracking. Only a completed write makes the change durable.
     @discardableResult
     func addTask(_ draft: String, at now: ContinuousClock.Instant = .now) -> Bool {
-        guard let name = validatedTaskName(draft) else { return false }
-        return switchTask(to: name, at: now)
+        guard acceptsChanges, let name = validatedTaskName(draft) else { return false }
+        switchTask(to: name, at: now)
+        return true
     }
 
     func addIdleTask(_ draft: String) -> Bool {
-        guard let name = validatedTaskName(draft) else { return false }
-        guard persist({ store, _ in try store.addTask(name) }) else { return false }
+        guard acceptsChanges, let name = validatedTaskName(draft) else { return false }
+        enqueue(.addTask(name))
         var next = sample
         next.names.append(name)
         next.inactive[name] = .zero
@@ -84,6 +97,7 @@ final class TimerSession: ObservableObject {
     }
 
     func selectTask(_ name: String, at now: ContinuousClock.Instant = .now) {
+        guard acceptsChanges else { return }
         if name == selectedTask {
             // A delayed Play must leave an already-running session alone.
             perform(.start, at: now)
@@ -92,8 +106,7 @@ final class TimerSession: ObservableObject {
         }
     }
 
-    @discardableResult
-    private func switchTask(to name: String, at now: ContinuousClock.Instant) -> Bool {
+    private func switchTask(to name: String, at now: ContinuousClock.Instant) {
         var next = sample
         if let old = selectedTask {
             next.inactive[old] = timer.completedReading(at: now).total
@@ -102,58 +115,95 @@ final class TimerSession: ObservableObject {
         if previous == nil { next.names.append(name) }
         next.selected = name
         next.timer = .running(since: now, previous: previous ?? .zero, controls: .readings)
-        guard transition(to: next.timer, task: name, creatingTask: previous == nil, at: now)
-        else { return false }
+        transition(to: next.timer, task: name, creatingTask: previous == nil, at: now)
         publish(next, at: now)
-        return true
     }
 
     func perform(_ action: Stopwatch.Action, at now: ContinuousClock.Instant = .now) {
-        guard let selectedTask else { return }
+        guard acceptsChanges, let selectedTask else { return }
         var next = sample
         next.timer.perform(action, at: now)
         guard next.timer != timer else { return }
         // Opening, adjusting or dismissing the controls leaves the same work clock running.
         let keepTick = timer.isRunning && next.timer.isRunning
-        guard keepTick || transition(to: next.timer, task: selectedTask, creatingTask: false, at: now)
-        else { return }
+        if !keepTick { transition(to: next.timer, task: selectedTask, creatingTask: false, at: now) }
         publish(next, at: now, keepTick: keepTick)
     }
 
     private func transition(to next: Stopwatch, task: String, creatingTask: Bool,
-                            at now: ContinuousClock.Instant) -> Bool {
-        persist { store, date in
-            try store.transition(from: timer, to: next, task: task, creatingTask: creatingTask,
-                                 at: now, date: date)
-        }
+                            at now: ContinuousClock.Instant) {
+        let planned = next.plannedBreakDuration?.components.seconds
+        let start = next.isRunning || planned != nil
+            ? SessionInterval(task: task, since: now, plannedSeconds: planned)
+            : nil
+        enqueue(.transition(from: interval, to: start, creatingTask: creatingTask, at: now,
+                            date: wallTime()))
+        interval = start
     }
 
     func checkpoint(at now: ContinuousClock.Instant) {
-        guard persist({ try $0.save(timer, at: now, date: $1, ending: false) }) else { return }
+        guard completion == nil, let interval, now >= sample.now else { return }
+        enqueue(.checkpoint(interval, at: now, date: wallTime()))
         sample.now = now
     }
 
-    func finish(at now: ContinuousClock.Instant = .now) -> Bool {
-        guard persist({ try $0.save(timer, at: now, date: $1, ending: true) }) else { return false }
+    /// Stop accepting input immediately. Repeated Quit requests share the same final write.
+    func finish(at now: ContinuousClock.Instant = .now) -> Task<Bool, Never> {
+        if let completion { return completion }
         updates?.cancel()
-        store = nil
-        return true
+        if !discarded, let interval {
+            enqueue(.transition(from: interval, to: nil, creatingTask: false, at: now, date: wallTime()))
+            sample.now = now
+        }
+        let completion = Task {
+            let saved = await flush()
+            await store?.close()
+            return saved
+        }
+        self.completion = completion
+        acceptsChanges = false
+        return completion
     }
 
-    // Publish only committed changes. A retry in a modal alert must reuse the same instant
-    // and prevent a nested tick or quit request from changing the session underneath it.
-    private func persist(_ write: (SessionStore, Date) throws -> Void) -> Bool {
-        guard let store else { return true }
-        guard !saving else { return false }
-        saving = true
-        defer { saving = false }
-        let date = wallTime()
-        while true {
-            do {
-                try write(store, date)
-                return true
-            } catch {
-                if !retrySave() { return false }
+    func flush() async -> Bool {
+        await writer?.value
+        return !discarded
+    }
+
+    // Only the waiting tail can be superseded. The in-flight event and all user actions
+    // keep their original order and times. Reserve room for a final tick and Quit at capacity.
+    private func enqueue(_ event: SessionEvent) {
+        guard let store else { return }
+        if case let .checkpoint(interval, _, _) = event,
+           case let .checkpoint(last, _, _) = pending.last, last.token == interval.token {
+            pending[pending.count - 1] = event
+        } else {
+            pending.append(event)
+        }
+        if pending.count >= Self.pendingLimit && acceptsChanges { acceptsChanges = false }
+        if writer == nil { writer = Task { await drain(store) } }
+    }
+
+    // A display tick can be cancelled on a switch. This single consumer lives independently
+    // and never publishes an older sample over the live timer.
+    private func drain(_ store: SessionStore) async {
+        defer { writer = nil }
+        while !pending.isEmpty {
+            let event = pending.removeFirst()
+            if !acceptsChanges && completion == nil && pending.count < Self.pendingLimit {
+                acceptsChanges = true
+            }
+            while true {
+                do {
+                    try await store.apply(event)
+                    break
+                } catch {
+                    if retrySave() { continue }
+                    discarded = true
+                    pending.removeAll()
+                    _ = finish()
+                    return
+                }
             }
         }
     }

@@ -223,6 +223,7 @@ struct TimerView: View {
         // Keep the visual columns aligned with the panel's left-to-right pointer targets.
         .environment(\.layoutDirection, .leftToRight)
         .environment(\.appearsActive, true)
+        .disabled(!session.acceptsChanges)
         .help("Drag to move. Control-click to quit.")
         .contextMenu {
             Button("Quit Stopwatch") { NSApp.terminate(nil) }
