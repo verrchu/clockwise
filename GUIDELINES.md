@@ -13,6 +13,16 @@ Check proposals, dependencies and pull requests against the
   platforms and compatibility work for older macOS versions, including backports and fallback
   interfaces. The [build minimum](README.md#run-the-timer) can change as the app evolves.
 
+## Choosing dependencies
+
+Before writing custom code for a common task, consider macOS APIs, packages Stopwatch already
+uses and mature third-party libraries. For example, Stopwatch uses GRDB for SQLite database
+access. For logging, consider Apple’s `Logger` API.
+
+Prefer an established option when it meets the app’s needs and reduces ongoing maintenance.
+Weigh its track record, licensing, privacy risks and integration costs. Keep user data local
+and the app fully functional offline. Use a small custom implementation when it’s a better fit.
+
 ## Treat all project activity as public
 
 Even in a private repository, treat everything people, agents, bots and workflows write, name,
