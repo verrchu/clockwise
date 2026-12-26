@@ -24,7 +24,7 @@ import Testing
 }
 
 @MainActor
-@Test func onlyAnExplicitNameCanCreateUntitledAndQuittingClearsIt() {
+@Test func onlyAnExplicitNameCanCreateUntitledAndInMemorySessionsAreIsolated() {
     let session = TimerSession()
     let start = ContinuousClock.now
     session.perform(.start, at: start)

@@ -2,8 +2,9 @@
 
 Track one task at a time without leaving the app or desktop you’re working in. **Session**
 shows how long you’ve worked since the last start. **Task total** adds up the selected
-task’s sessions since launch, including the one in progress. Each task has its own total.
+task’s work across launches, including the session in progress. Each task has its own total.
 Both times appear side by side in large `HH:MM:SS` digits below the task name and local time.
+Reopen Stopwatch to see your last task paused with both readings intact.
 
 Choose **Break** to plan 5 to 60 minutes away. Click the small cup to start the break.
 A large steaming cup appears beside the elapsed and allotted times. Choose **Pause**
@@ -11,18 +12,18 @@ to stop without tracking time away.
 
 ![Writing has a 3-minute session and 13 minutes of work. Reading has 5 minutes.][tasks]
 
-[See the current app](CHANGELOG.md#steaming-cup-during-breaks) or
+[See the current app](CHANGELOG.md#saved-tasks-and-sessions) or
 [browse the full history](CHANGELOG.md) to compare layouts, controls and behavior over time.
 
-[tasks]: docs/changelog/issue-82-menu-color.png
+[tasks]: docs/changelog/issue-74-before-quit.png
 
 ## Product commitments
 
 - **Free and open source.** The official Stopwatch app will always be free and open source.
   There are no paid plans, subscriptions or in-app purchases.
 - **Local only.** Stopwatch has no accounts or sign-in. All your data stays on your Mac.
-  There’s no cloud sync or telemetry. The app keeps tasks and readings in memory and clears
-  them when you quit.
+  There’s no cloud sync or telemetry. Stopwatch [saves your tasks](#saved-tasks), work
+  sessions and breaks locally.
 - **Mac desktop only.** We support only macOS on Macs with Apple M-series chips. We don’t
   maintain compatibility with Intel Macs, other platforms or older macOS releases.
 
@@ -50,16 +51,19 @@ Stopwatch has no main window. Launching it doesn’t add it to the Dock. If you 
 from Finder to the Dock, the shortcut uses the same icon as Finder.
 
 **To update**, get the latest source and run `./install.sh` again. If the installed copy is
-running, the script stops. **Quitting clears all tasks and timer readings.** When ready,
-choose **Quit** in the Stopwatch menu, rerun `./install.sh` and reopen Stopwatch in Finder.
-The same command updates a copy you previously put in your Applications folder by hand.
+running, the script stops. Choose **Quit** in the Stopwatch menu, rerun `./install.sh`
+and reopen Stopwatch in Finder. The same command updates a copy you previously put in your
+Applications folder by hand.
+
+**Updating from a version that kept tasks in memory?** Write down any readings you need
+before quitting that version. It clears them on quit, so the new version starts empty.
 
 See [installation and distribution options](research/macos-distribution.md) for the proposed
 GitHub download.
 
 ## Start or switch tasks
 
-Each launch starts with an empty list. Until you start a task, Session and Task total show
+The first launch starts with an empty list. Until you start a task, Session and Task total show
 `--:--:--` and the round **Play** button is disabled.
 
 - **Start from the timer.** Click **Create Task** beside the clock and type a name. Press
@@ -87,6 +91,32 @@ its name to start it. You can type **Untitled** like any other name.
 For example, write for 10 minutes, read for 5 and write for 3 more. The timer shows
 **Writing**, Session `00:03:00` and Task total `00:13:00`. Reading stays at `00:05:00`
 in the menu. See the [original task switching mockups](research/task-switching.md).
+
+## Saved tasks
+
+Stopwatch saves each task as you create it. It saves work and breaks every second, whenever
+you start, switch or stop, and when you quit. If the app closes unexpectedly, it recovers up
+to the last successful save. Time while the app was closed adds nothing to your readings.
+
+On reopening, the last task you tracked is paused. **Session** shows its last stretch of
+work, even if you quit during a break. **Play** starts at zero and keeps **Task total**.
+If you’ve created tasks but never started one, the list returns with no task selected.
+
+![Writing paused with a 3-minute Session and 13-minute total. Reading still has 5 minutes.][restored]
+
+Stopwatch keeps its SQLite database at
+`~/Library/Application Support/com.github.verrchu.stopwatch/stopwatch.sqlite`.
+The installed app and development builds use the same file. Only one copy can use it at a time.
+
+- If Stopwatch can’t open the file, it explains why and quits without replacing it. Close any
+  other copy, check permissions or update Stopwatch as directed. For a damaged file, preserve
+  the original before restoring a backup.
+- If Stopwatch reports multiple hard links, quit all copies of the app before using an
+  independent copy of the database. Two paths to the same file can interfere with recovery.
+- If a save fails, check free space and write access, then choose **Retry**. **Quit Without
+  Saving** discards changes since the last successful save.
+
+[restored]: docs/changelog/issue-74-restored.png
 
 ## Local time
 
@@ -187,7 +217,7 @@ sleeps, the active work or break timer includes that time. Paused readings stay 
 - To quit, click the Stopwatch icon in the macOS menu bar and choose **Quit**. You can also
   Control-click or right-click the overlay and choose **Quit Stopwatch**.
 
-Quitting closes all overlays and clears the task list, all readings and any timed break.
+Quitting closes all overlays and ends any active work session or break.
 
 ## Example workflow
 
@@ -216,12 +246,17 @@ for this Mac. Double-click it in Finder or use `./run.sh` to build and open it. 
 again leaves an open timer intact. Quit first to try a changed build. Neither development script
 updates your installed copy.
 
+See the [database diagram and migration guide](docs/database.md). Swift Package Manager embeds
+the SQL scripts in the app. Storage tests use temporary directories. For manual checks with
+sample data, isolate the test app’s home directory from your own.
+
 Run `./Tests/install.sh` to check the app icon, installation and updates in a temporary home
 folder without launching Stopwatch. Run `swift test` to check task creation from the timer
 and menu, idle rows, direct pauses, competing drafts, name validation, switching, per-task totals,
 fresh sessions, rounding, synchronized ticks, delayed choices, the break slider and confirmation,
 elapsed and allotted break time, the blue fill at 1× and 2×, clicks, drags, placement, local
 time changes, the menu bar icon at 1× and 2×, hover highlights and accessibility settings.
+Tests also cover database upgrades, rollback, one-second saves, quitting and recovery.
 
 We chose Swift for time tracking, SwiftUI for native Liquid Glass controls and AppKit for the
 floating panels across Spaces. See [the technology decision](research/macos-stack.md) for

@@ -31,9 +31,50 @@
 | [Steady glass][tint] | [Plan a break (#75)][i75] | [Break duration][picker] |
 | [Break duration][picker] | [Show break progress (#98)][i98] | [Break progress][progress] |
 | [Break progress][progress] | [Lighten the menu (#82)][i82] | [Menu glass][glass82] |
-| [Menu glass][glass82] | [Signal a break (#100)][i100] | **[Steaming cup][cup100] (current)** |
+| [Menu glass][glass82] | [Signal a break (#100)][i100] | [Steaming cup][cup100] |
+| [Steaming cup][cup100] | [Save tasks locally (#74)][i74] | **[Saved tasks][saved74] (current)** |
 
 ## 26 December 2026
+
+### Saved tasks and sessions
+
+[Issue #74][i74] keeps the task list and work readings across launches. The
+[previous version][cup100] cleared them on quit. Stopwatch now saves work and breaks on
+the Mac every second, at each transition and on quit. After an interruption it recovers
+to the last successful save. [Source at `0ee979a`][s74]
+
+At 09:18, Writing has a three-minute session and 13 minutes of work. Reading has five.
+
+![Writing running at 09:18 with Pause buttons on the timer and in the list][c74before]
+
+Five minutes later, both tasks have the same totals. Writing is paused and ready to play.
+
+![Writing paused at 09:23 with the same three-minute Session and 13-minute Task total][c74after]
+
+These 2× captures use the same sample tasks across two launches on a synthetic background.
+
+- **Launch** — A dark glass timer floats near the top right of each display across Spaces.
+  Drag each copy by its header, readings or large cup. A local 24-hour clock sits beside
+  the task name. With no tracked task, both readings show `--:--:--` and **Play** is disabled.
+- **Start** — Click **Create Task** beside the clock and enter a unique name. Return or
+  the mint triangle starts it across displays. Session and Task total tick together in
+  `HH:MM:SS`. **Play** starts a fresh session at zero and keeps the selected task’s total.
+- **Task list** — Click the rings in the menu bar. **Create Task** or **New Task…** saves
+  an idle task. **Play** starts it and ends any other session or break. **Pause** stops
+  work immediately. The menu stays open until you click outside it or press Escape.
+- **Stop or rest** — Click **Pause** on the timer. Work continues while you decide.
+  Choose **Back** to keep working or **Pause** to stop. For a timed break, choose **Break**,
+  set 5 to 60 minutes in five-minute steps and click the small cup.
+- **Break** — A large steaming cup appears. Elapsed and Allotted replace the work readings.
+  Blue fills the timer around **Play** and stays full as Elapsed counts past the limit.
+  **Play** ends the break and starts work. Breaks never add to Task total.
+- **Quit and reopen** — Choose **Quit** in the menu or **Quit Stopwatch** in the timer’s
+  context menu. The last tracked task reopens paused with its last work session and total,
+  even after a break. Time while closed adds nothing. If only idle tasks exist, the list
+  returns with no selection.
+- **Database protection** — A failed first setup can be retried. If the database cannot open
+  safely, including when multiple hard links point to it, the app explains why and quits
+  without replacing the file. A failed save offers **Retry** or **Quit Without Saving**.
 
 ### Steaming cup during breaks
 
@@ -874,7 +915,10 @@ button to start, stop and resume. There was no app to run yet.
 [progress]: #elapsed-and-allotted-break-time
 [glass82]: #lighter-glass-in-the-task-menu
 [cup100]: #steaming-cup-during-breaks
+[saved74]: #saved-tasks-and-sessions
 [study]: research/volume-bubble.md#comparing-c-in-light-mode
+[c74before]: docs/changelog/issue-74-before-quit.png
+[c74after]: docs/changelog/issue-74-restored.png
 [c100start]: docs/changelog/issue-100-break.png
 [c100over]: docs/changelog/issue-100-overtime.png
 [c82color]: docs/changelog/issue-82-menu-color.png
@@ -911,6 +955,7 @@ button to start, stop and resume. There was no app to run yet.
 [floating]: docs/changelog/pr-6-floating-timer.png
 [glass]: research/images/native-comparison.png
 [s100]: https://github.com/verrchu/stopwatch/tree/f76e706eeab83971014eb1da3ec7e432b2bdc3ff
+[s74]: https://github.com/verrchu/stopwatch/tree/0ee979ae7ef46e39ba7b0d5fd2fb2e251473e6ad
 [s82]: https://github.com/verrchu/stopwatch/tree/cec9bf790b225a719494890edf867958fdd71d6e
 [s98]: https://github.com/verrchu/stopwatch/tree/072fbd3b310b0b75a7ad692be30fd204f83a3e83
 [s75]: https://github.com/verrchu/stopwatch/tree/9ea0b590e048f052e9666e4e4b848aa4324dc8bd
@@ -946,6 +991,7 @@ button to start, stop and resume. There was no app to run yet.
 [p14]: https://github.com/verrchu/stopwatch/pull/14
 [p6]: https://github.com/verrchu/stopwatch/pull/6
 [i100]: https://github.com/verrchu/stopwatch/issues/100
+[i74]: https://github.com/verrchu/stopwatch/issues/74
 [i82]: https://github.com/verrchu/stopwatch/issues/82
 [i98]: https://github.com/verrchu/stopwatch/issues/98
 [i75]: https://github.com/verrchu/stopwatch/issues/75

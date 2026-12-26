@@ -37,7 +37,8 @@ prompt. A change of target app is the most likely explanation for at least some 
    The build script builds without launching the app. [`./run.sh`][run] opens it.
 2. Give the coordinator the app path, code commit and remaining native checks. Group these
    checks on the same build, including any screenshots needed for the history. Check which
-   build is running first. Quitting clears the work and break readings.
+   build is running first. Since 26 December 2026, Stopwatch [saves tasks and sessions][saved]
+   on this Mac. Use a disposable home for sample data and leave the live timer alone.
 3. Share evidence with reviewers and identify any checks still outstanding. If a prompt blocks
    the desktop work, continue independent checks while waiting for the owner.
 
@@ -47,6 +48,7 @@ is a separate opt-in for desktop work while the Mac is locked. It installs an au
 plug-in and leaves app approvals in place. Routine command-line checks need neither feature.
 
 [issue]: https://github.com/verrchu/stopwatch/issues/25
+[saved]: ../README.md#saved-tasks
 [apps]: https://learn.chatgpt.com/docs/computer-use#permissions-and-approvals
 [policy]: https://learn.chatgpt.com/docs/enterprise/managed-configuration#configure-native-app-access
 [settings]: https://learn.chatgpt.com/docs/app/settings#computer-use
