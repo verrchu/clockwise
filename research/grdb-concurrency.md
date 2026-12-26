@@ -2,9 +2,9 @@
 
 26 December 2026 · [GRDB migration][adoption] · [Async follow-up][issue]
 
-**Recommendation.** Keep one long-lived `DatabaseQueue` for the store. Use GRDB’s async
-`read` and `write` methods from a single consumer of timer events. The initial GRDB release
-uses synchronous calls.
+**Outcome.** The [initial GRDB release][adoption] used synchronous calls. Stopwatch now uses
+async `read` and `write` on a single `DatabaseQueue` and one consumer of timer events. See
+[background saves](../docs/database.md#background-saves) for the implementation.
 
 ## What GRDB provides
 
@@ -37,15 +37,17 @@ completion would charge storage delays to the user.
 2. Keep the display clock independent of disk latency. Save every second when storage keeps up.
    During a stall, replace only a waiting tick for the same session with a newer tick. Preserve
    every transition. Apply backpressure to new actions before accepting more than can be saved.
-3. Save a switch in one transaction. Match a checkpoint to the expected open session ID and
-   check the row count. A stale checkpoint must never change a newer session. Publish the
-   committed state on the main actor and keep earlier completions from replacing newer state.
+3. Publish each accepted action immediately on the main actor. Save a switch in one
+   transaction. Match a checkpoint to the expected open session ID and check the row count.
+   A stale checkpoint must never change a newer session. A save completion must never replace
+   the live reading.
 4. On error, pause the consumer. Retry the original command with its captured time. A timer
    task can be cancelled when switching tasks, so keep the persistence consumer independent.
    GRDB supports cancellation of async work, including rolling back interrupted writes.
-5. For [Quit][quit], stop accepting actions, capture the final time and return
-   `.terminateLater`. Drain earlier commands, save the final state and [reply to AppKit][reply]
-   exactly once on the main actor. Keep Retry and Quit Without Saving available on failure.
+5. For [Quit][quit], stop accepting actions and capture the final time once. Show the paused
+   work readings with the same rounding used for storage. Return `.terminateLater`, drain
+   earlier commands, save the final state and [reply to AppKit][reply] exactly once on the
+   main actor. Keep Retry and Quit Without Saving available on failure.
 
 ## Local check
 
@@ -65,11 +67,18 @@ Writing at 8 seconds and Reading at 3 with both rows closed. Cancelling a separa
 while it was held rolled back the inserted task. This checks ordering and responsiveness under
 an artificial stall. It does not measure typical disk latency or exercise AppKit’s Quit menu.
 
-## Verify the app change
+## App verification
 
-Repeat the delayed-write test through the menu and widget. Check the recorded times after
-relaunch. Cover a break, a failed save and retry, a slow launch, repeated Quit and cancelling
-the timer task. Verify that every display and the menu agree.
+The [Stopwatch tests](../Tests/StopwatchTests/AsyncStorageTests.swift) use a GRDB
+`TransactionObserver` to hold the first session update open in a disposable database.
+While that write was pending, the main actor advanced the live readings, switched tasks
+and handled two Quit requests. A trigger recorded one closing update per interval. Reopening
+showed 8 seconds for Writing and 3 for Reading, both with and without a timed break in
+between. Cancelling a separate switch inside SQLite left the original row open and allowed
+a retry. Other checks cover slow opening, pending changes, retries and discarding changes.
+
+For a desktop check, repeat the delayed write through the menu and widget. Check the recorded
+times after relaunch. Verify that every display and the menu agree.
 
 [baseline]: https://github.com/verrchu/stopwatch/tree/0d61551cda0e40ddf0eaa2b3554934d91c296423
 [issue]: https://github.com/verrchu/stopwatch/issues/108

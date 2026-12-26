@@ -24,7 +24,7 @@ final class FirstTaskEditor: ObservableObject {
     func perform(_ action: Action) {
         switch action {
         case .create:
-            guard !isEditing, session.selectedTask == nil else { return }
+            guard session.acceptsChanges, !isEditing, session.selectedTask == nil else { return }
             isEditing = true
         case .start:
             guard isEditing, session.selectedTask == nil else { return }
