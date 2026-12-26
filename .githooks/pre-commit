@@ -1,0 +1,39 @@
+#!/bin/bash
+set -eu
+export GIT_NO_REPLACE_OBJECTS=1  # Read the exact blobs recorded in the index.
+
+# Reviewers can compare a clean index with the branch point instead of HEAD.
+if (( $# )); then
+    if [[ $# != 1 || $1 == -* ]]; then
+        echo 'Run .githooks/pre-commit [base-branch]' >&2
+        exit 2
+    fi
+    base=$(git merge-base HEAD "$1")
+    set -- "$base"
+fi
+
+stop_commit() {
+    printf '%s\n' "$1" >&2
+    printf 'Run swift format format --in-place %q\n' "./$path" >&2
+    echo 'Review the diff, stage only the intended changes and retry.' >&2
+    exit 1
+}
+
+tmp=$(mktemp -d "${TMPDIR:-/tmp}/stopwatch-format.XXXXXXXX")
+trap 'rm -rf "$tmp"' EXIT
+
+# With rename detection off, each raw header has exactly one NUL-terminated path.
+git diff --cached --raw --no-abbrev --no-renames -z "$@" -- >"$tmp/changes"
+while IFS=' ' read -r -d '' _ mode _ oid _ <&3; do
+    IFS= read -r -d '' path <&3
+    [[ $mode == 100* && $path == *.swift ]] || continue
+
+    if [[ ! -f $tmp/.swift-format ]]; then
+        git cat-file blob :.swift-format >"$tmp/.swift-format" ||
+            stop_commit 'Restore the staged .swift-format file.'
+    fi
+    git cat-file blob "$oid" >"$tmp/staged.swift" || stop_commit 'Check the staged file.'
+    swift format format --configuration "$tmp/.swift-format" "$tmp/staged.swift" \
+        >"$tmp/formatted" || stop_commit 'Check Swift, the source and staged .swift-format.'
+    cmp -s "$tmp/staged.swift" "$tmp/formatted" || stop_commit 'The staged file needs formatting.'
+done 3<"$tmp/changes"

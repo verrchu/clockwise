@@ -269,23 +269,46 @@ source line. Keep links and commands intact so they remain usable when reading t
 
 ## Swift formatting
 
-Use the formatter bundled with Swift. [`.swift-format`](.swift-format) sets four-space indentation
-and a 100-column target. Output can vary by toolchain. Check `swift format --version` when
-comparing results.
-
-From your worktree root, run this read-only check. Warnings are advisory. To check one file,
-replace `-r Sources Tests` with its path.
+Before staging Swift changes, run the bundled formatter on every Swift file you changed,
+including `Package.swift`. Replace the example path below. Repeat after further edits and
+include the formatting in the same commit as the change.
 
 ```sh
-swift format lint -r Sources Tests
+swift format format --in-place ./path/to/File.swift
+git diff -- ./path/to/File.swift
 ```
 
-To format one file, replace `path/to/File.swift` in both commands. Review the full diff before
-staging. The formatter can also rewrite `case let` patterns and move access modifiers.
+Review the full diff. The formatter can rewrite `case let` patterns and move access modifiers.
+Stage only the intended changes, check `git diff --cached` and test the result. Keep unrelated
+cleanup in a separate reviewed PR.
+
+[`.swift-format`](.swift-format) sets four-space indentation and a 100-column target. If output
+differs between toolchains, compare `swift format --version`. Warnings from
+`swift format lint -r Sources Tests` are advisory.
+
+### Check the staged Swift files
+
+After staging, run [`./.githooks/pre-commit`](.githooks/pre-commit) from the worktree root
+unless you’ve enabled the automatic check below. It compares changed Swift files in the
+index with the formatter’s output using the staged `.swift-format`. It leaves both the index and
+working files alone. If a check fails, fix the reported problem, review the diff and stage the
+changes again. For a partially staged file, use `git add -p` to select the intended hunks.
+
+To run this check automatically, first inspect `git config --show-origin --get-all core.hooksPath`
+and the hooks directory shown by `git rev-parse --git-path hooks`. If you already use hooks,
+keep them and run the check manually. Otherwise, opt in once per clone. The relative path runs
+code from each worktree’s checkout, so enable it only for branches you trust.
 
 ```sh
-swift format format --in-place path/to/File.swift
-git diff -- path/to/File.swift
+git config --local core.hooksPath .githooks
 ```
 
-Keep unrelated formatting cleanup in a separate reviewed PR.
+To remove this setting, run
+
+```sh
+git config --local --unset --fixed-value core.hooksPath .githooks
+```
+
+Reviewers run `./.githooks/pre-commit origin/main` in a clean worktree at the exact PR head
+with an up-to-date `origin/main`. This checks the index against the branches’ common ancestor.
+Run `./Tests/swift-format.sh` to test the hook in temporary repositories.

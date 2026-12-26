@@ -262,7 +262,8 @@ for this Mac. Double-click it in Finder or use `./run.sh` to build and open it. 
 again leaves an open timer intact. Quit first to try a changed build. Neither development script
 updates your installed copy.
 
-Use the [Swift formatting guide](GUIDELINES.md#swift-formatting) to check or format a file.
+[Format changed Swift files](GUIDELINES.md#swift-formatting) before staging them. The guide
+also explains how to enable the optional pre-commit check for this clone.
 
 See the [database diagram and migration guide](docs/database.md). [Package.resolved](Package.resolved)
 pins the GRDB revision. Swift Package Manager embeds the SQL scripts in the app, and GRDB
