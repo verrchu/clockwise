@@ -12,7 +12,7 @@ to stop without tracking time away.
 
 ![Writing has a 3-minute session and 13 minutes of work. Reading has 5 minutes.][tasks]
 
-[See the current app](CHANGELOG.md#local-storage-with-grdb) or
+[See the current app](CHANGELOG.md#background-saves) or
 [browse the full history](CHANGELOG.md) to compare layouts, controls and behavior over time.
 
 [tasks]: docs/changelog/issue-74-before-quit.png
@@ -102,9 +102,15 @@ in the menu. See the [original task switching mockups](research/task-switching.m
 
 ## Saved tasks
 
-Stopwatch saves each task as you create it. It saves work and breaks every second, whenever
-you start, switch or stop, and when you quit. If the app closes unexpectedly, it recovers up
-to the last successful save. Time while the app was closed adds nothing to your readings.
+Stopwatch saves tasks, work and breaks in the background. It saves each new task, each second
+of active time and each start, switch or stop. The timer and task list respond as you click.
+If a save takes several seconds, the timer keeps counting. The next save for that session can
+cover several ticks at once. If many changes are waiting, Stopwatch disables task controls
+until there’s room for more. You can still quit.
+
+**Quit** ends the current session or break at the moment you choose it. Stopwatch waits for
+earlier changes and the final save before closing. If the app closes unexpectedly, it recovers
+up to the last successful save. Time while the app was closed adds nothing to your readings.
 
 On reopening, the last task you tracked is paused. **Session** shows its last stretch of
 work, even if you quit during a break. **Play** starts at zero and keeps **Task total**.
@@ -121,8 +127,9 @@ The installed app and development builds use the same file. Only one copy can us
   the original before restoring a backup.
 - If Stopwatch reports multiple hard links, quit all copies of the app before using an
   independent copy of the database. Two paths to the same file can interfere with recovery.
-- If a save fails, check free space and write access, then choose **Retry**. **Quit Without
-  Saving** discards changes since the last successful save.
+- If a save fails, check free space and write access, then choose **Retry**. Stopwatch retries
+  the change at its original time before saving later actions. **Quit Without Saving** discards
+  changes since the last successful save.
 
 [restored]: docs/changelog/issue-74-restored.png
 
@@ -265,7 +272,10 @@ and menu, idle rows, direct pauses, competing drafts, name validation, switching
 fresh sessions, rounding, synchronized ticks, delayed choices, the break slider and confirmation,
 elapsed and allotted break time, the blue fill at 1× and 2×, clicks, drags, placement, local
 time changes, the menu bar icon at 1× and 2×, hover highlights and accessibility settings.
-Tests also cover database upgrades, rollback, one-second saves, quitting and recovery.
+Tests also cover database upgrades, one-second saves, shutdown and recovery. The
+[background save tests](Tests/StopwatchTests/AsyncStorageTests.swift) hold a real write open
+while the timer advances, switches tasks and quits. They also check slow startup, retries,
+discarding unsaved changes and rollback on cancellation.
 
 We chose Swift for time tracking, SwiftUI for native Liquid Glass controls and AppKit for the
 floating panels across Spaces. See [the technology decision](research/macos-stack.md) for

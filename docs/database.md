@@ -44,10 +44,6 @@ history used `PRAGMA user_version`. Stopwatch leaves that file alone.
 
 ## How a session is saved
 
-A single GRDB `DatabaseQueue` serializes access. Saves currently wait for the database
-before publishing changes. See [the concurrency study](../research/grdb-concurrency.md)
-for the planned move to asynchronous access.
-
 The [initial schema](../Sources/Stopwatch/Migrations/v001.sql) uses strict tables. SQLite assigns
 IDs on insert. The task list follows `creation_order`. The app checks names for duplicates
 without regard to case, including non-ASCII names. Each task’s total sums `elapsed_seconds`
@@ -66,6 +62,29 @@ rounds the entire interval to the nearest second, with half a second rounding up
 For example, after a crash at 09:03 the last save might show 180 seconds of work. On reopening
 at 10:00, Stopwatch sets `ended_at` to that row’s `last_saved_at` and keeps the 180 seconds.
 The next Play inserts a fresh row. Reopening again leaves the closed row unchanged.
+
+## Background saves
+
+[TimerSession](../Sources/Stopwatch/TimerSession.swift) captures each action on the main actor.
+The timer, task list and every display share one live reading. Storage completions never replace
+it. A single consumer sends changes to [SessionStore](../Sources/Stopwatch/SessionStore.swift)
+in order and awaits each transaction on GRDB’s `DatabaseQueue`. Cancelling a display tick
+when switching tasks leaves the writer running.
+
+A session can start and stop before its insert commits. Each interval has an in-memory token.
+After a successful insert the store pairs the token with SQLite’s row ID. A checkpoint or
+stop must match that token and update exactly one open row with that ID. A failed switch
+rolls back the entire transaction and leaves the previous pair intact.
+
+Only a waiting checkpoint at the end of the queue can be replaced, and only by a newer one
+for the same interval. At 32 waiting changes, task controls pause until there’s room. Clock
+updates and Quit still work. Quit stops input, captures the final time once and lets AppKit
+wait asynchronously for the writer to finish and release the database.
+
+A failed save pauses the queue. **Retry** repeats the same event with both original times.
+**Quit Without Saving** discards that event and all later changes. See the
+[concurrency study](../research/grdb-concurrency.md) and
+[delayed-write tests](../Tests/StopwatchTests/AsyncStorageTests.swift).
 
 ## Add a migration
 
@@ -88,6 +107,11 @@ The next Play inserts a fresh row. Reopening again leaves the closed row unchang
    source tree.
 
 ## Startup and recovery
+
+The store uses a dedicated serial dispatch queue for file checks, opening, migration and
+closing. GRDB reads and writes run asynchronously. The menu and panels appear only after
+validation and recovery succeed. A Quit request during launch waits for startup and closes
+the store without presenting the timer.
 
 Stopwatch locks its data directory before opening a file. On first launch it builds the
 database in a temporary directory alongside its destination. It validates the result and

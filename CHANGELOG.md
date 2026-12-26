@@ -33,9 +33,42 @@
 | [Break progress][progress] | [Lighten the menu (#82)][i82] | [Menu glass][glass82] |
 | [Menu glass][glass82] | [Signal a break (#100)][i100] | [Steaming cup][cup100] |
 | [Steaming cup][cup100] | [Save tasks locally (#74)][i74] | [Saved tasks][saved74] |
-| [Saved tasks][saved74] | [Adopt GRDB (#107)][i107] | **[GRDB storage][grdb107] (current)** |
+| [Saved tasks][saved74] | [Adopt GRDB (#107)][i107] | [GRDB storage][grdb107] |
+| [GRDB storage][grdb107] | [Save in the background (#108)][i108] | **[Background saves][async108] (current)** |
 
 ## 26 December 2026
+
+### Background saves
+
+[Issue #108][i108] moves the [previous version’s][grdb107] database work off the UI thread.
+The timer and task list keep responding during a slow save. Switch from Writing to Reading
+after 8 seconds and quit 3 seconds later. Writing gets 8 seconds and Reading gets 3, even
+if the first save was still pending. This update keeps the GRDB database and task history.
+[Source at `0152928`][s108]
+
+The layout stays the same. This example from [the first version with saved tasks][saved74]
+shows Writing running in the timer and task list.
+
+![Writing at three minutes this session and 13 minutes total, with Reading at five minutes][c74before]
+
+- **Timer** — A dark glass timer floats on every display across Spaces. Drag each copy
+  independently. A 24-hour clock sits beside the task name. With no task selected, both
+  readings show `--:--:--` and **Play** is disabled.
+- **Tasks** — **Create Task** in the timer starts a named task. The menu bar list adds idle
+  tasks and shows their totals. **Play** starts a fresh session and pauses any other task.
+  Session and Task total tick together in `HH:MM:SS`.
+- **Pause and break** — **Pause** in the menu stops work immediately. On the timer, work
+  continues while you choose **Back**, **Pause** or **Break**. Set 5 to 60 minutes in
+  five-minute steps and click the cup. A large cup and blue fill mark the break. Elapsed
+  keeps counting past Allotted until **Play** or a switch. Breaks add no work.
+- **Saving** — Stopwatch saves each new task, start and stop locally. It also saves every
+  second. During a slowdown a save can cover several ticks. If many changes are waiting,
+  task controls pause until there’s room. **Retry** keeps the original event time.
+  **Quit Without Saving** discards changes since the last successful save.
+- **Quit and reopen** — **Quit** in the menu or **Quit Stopwatch** on the timer stops
+  tracking immediately and waits for pending saves before closing. Reopen to see the last
+  task paused at its last saved work session and total. Time while closed adds nothing.
+  If only idle tasks exist, the list returns with no selection.
 
 ### Local storage with GRDB
 
@@ -943,6 +976,7 @@ button to start, stop and resume. There was no app to run yet.
 [progress]: #elapsed-and-allotted-break-time
 [glass82]: #lighter-glass-in-the-task-menu
 [cup100]: #steaming-cup-during-breaks
+[async108]: #background-saves
 [grdb107]: #local-storage-with-grdb
 [saved74]: #saved-tasks-and-sessions
 [study]: research/volume-bubble.md#comparing-c-in-light-mode
@@ -983,6 +1017,7 @@ button to start, stop and resume. There was no app to run yet.
 [shadow-free]: docs/changelog/pr-14-shadow-free.png
 [floating]: docs/changelog/pr-6-floating-timer.png
 [glass]: research/images/native-comparison.png
+[s108]: https://github.com/verrchu/stopwatch/tree/0152928d17874affce6f84c3a77586b869d3460a
 [s107]: https://github.com/verrchu/stopwatch/tree/08afe1f97e4723bf8fe9eb4643531b4bf4aac733
 [s100]: https://github.com/verrchu/stopwatch/tree/f76e706eeab83971014eb1da3ec7e432b2bdc3ff
 [s74]: https://github.com/verrchu/stopwatch/tree/0ee979ae7ef46e39ba7b0d5fd2fb2e251473e6ad
@@ -1020,6 +1055,7 @@ button to start, stop and resume. There was no app to run yet.
 [p17]: https://github.com/verrchu/stopwatch/pull/17
 [p14]: https://github.com/verrchu/stopwatch/pull/14
 [p6]: https://github.com/verrchu/stopwatch/pull/6
+[i108]: https://github.com/verrchu/stopwatch/issues/108
 [i107]: https://github.com/verrchu/stopwatch/issues/107
 [i100]: https://github.com/verrchu/stopwatch/issues/100
 [i74]: https://github.com/verrchu/stopwatch/issues/74
