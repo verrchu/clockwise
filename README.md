@@ -5,12 +5,13 @@ shows how long you’ve worked since the last start. **Task total** adds up the 
 task’s sessions since launch, including the one in progress. Each task has its own total.
 Both times appear side by side in large `HH:MM:SS` digits below the task name and local time.
 
-Choose **Break** to plan 5 to 60 minutes away. Click the white cup to see elapsed and
-allotted break time side by side. Choose **Pause** to stop without tracking time away.
+Choose **Break** to plan 5 to 60 minutes away. Click the small cup to start the break.
+A large steaming cup appears beside the elapsed and allotted times. Choose **Pause**
+to stop without tracking time away.
 
 ![Writing has a 3-minute session and 13 minutes of work. Reading has 5 minutes.][tasks]
 
-[See the current app](CHANGELOG.md#lighter-glass-in-the-task-menu) or
+[See the current app](CHANGELOG.md#steaming-cup-during-breaks) or
 [browse the full history](CHANGELOG.md) to compare layouts, controls and behavior over time.
 
 [tasks]: docs/changelog/issue-82-menu-color.png
@@ -103,9 +104,10 @@ background behind its mint total. A thin highlight follows the top and bottom ed
 the timer. macOS chooses the color of the rings and beam to keep them visible on light
 and dark menu bars.
 
-Play, Pause, Back and the cup sit on small translucent circles. Break and Pause use the same
-subtle edge highlights on wider buttons. Hovering brightens only enabled buttons. With
-**Reduce Motion** enabled, the highlight changes immediately.
+Play, Pause, Back and the small cup beside the slider sit on translucent circles. Break and
+Pause use the same subtle edge highlights on wider buttons. Hovering brightens only enabled
+buttons. With **Reduce Motion** enabled, the highlight changes immediately and the steam
+above the large break cup stays still.
 
 If the timer is hard to read over a bright document, drag it to a darker area. You can
 also enable **Increase Contrast** in macOS to darken both the timer and the task menu.
@@ -135,19 +137,20 @@ Click the **white cup beside Back** to freeze both work readings and start the b
 **Back** from either screen returns directly to your running session. Pausing or switching
 tasks from the list discards an unconfirmed selection.
 
-During a break, **Elapsed** counts up from `00:00:00` and **Allotted** shows the duration
-you chose. Both use `HH:MM:SS`, so 60 minutes appears as `01:00:00`. The timer stays the
-same size. Blue fills the space behind **Play** and the two readings from left to right.
+The glass extends to the left with a large white cup as soon as the break starts.
+**Elapsed** counts up from `00:00:00` and **Allotted** shows the duration you chose.
+Both use `HH:MM:SS`, so 60 minutes appears as `01:00:00`. Blue fills the inner capsule
+from left to right, flowing around the circle of the **Play** button.
 
-![Halfway through a 20-minute break with Elapsed at 00:10:00 and Allotted at 00:20:00][halfway]
+![Five seconds into an hour-long break with a large white cup on the left][break-cup]
 
 When the blue fill reaches the right edge, it stays full and Elapsed keeps counting.
 There’s no alert or automatic restart. After a pause or at any point in a break, click
-**Play** to start a **new session** at zero. Task total continues from its frozen value.
-Time away never counts toward work.
+**Play** to start a **new session** at zero. The cup disappears and Task total continues
+from its frozen value. Time away never counts toward work.
 
 [picker]: docs/changelog/issue-75-break-picker.png
-[halfway]: docs/changelog/issue-98-halfway.png
+[break-cup]: docs/changelog/issue-100-break.png
 
 Session and Task total tick together. Stopwatch rounds each completed session to the nearest
 second, with half a second rounding up. This applies when switching tasks, too. Choose Pause
@@ -168,7 +171,10 @@ sleeps, the active work or break timer includes that time. Paused readings stay 
   moves the timer without pressing the button. Dragging the slider adjusts the duration
   in place. Dragging inside the name field selects text. At a screen edge, the timer
   moves back as soon as you reverse direction.
-- Each copy keeps its position across apps and Spaces, even when a break starts or ends.
+- Each copy keeps its position across apps and Spaces. The break cup adds 92 points on
+  the left. Near the left edge, the timer shifts right just enough to fit. It returns
+  when the break ends unless you moved it. Dragging the large cup moves that copy.
+  Clicking the large cup leaves the break running.
 - Connect another display in extended mode to see the same task and readings there.
   Disconnecting it removes only that copy. New timers start at the top right.
 - With VoiceOver, each task in the menu has a **Play** or **Pause** button that includes the
@@ -176,7 +182,7 @@ sleeps, the active work or break timer includes that time. Paused readings stay 
   **Cancel new task**. Once a task starts, the round button reports its state, name and
   work times. During a break it also reports **Elapsed** and **Allotted**. While choosing,
   separate Back, Break and Pause buttons share a group with the work readings. Choose
-  **Break** to adjust the **Break duration** slider. The cup announces the selected
+  **Break** to adjust the **Break duration** slider. The small cup announces the selected
   duration, such as **Start a 20-minute break**. The clock has a separate **Local time** label.
 - To quit, click the Stopwatch icon in the macOS menu bar and choose **Quit**. You can also
   Control-click or right-click the overlay and choose **Quit Stopwatch**.
