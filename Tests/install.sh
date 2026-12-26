@@ -3,10 +3,9 @@ set -eu
 cd "$(dirname "$0")/.."
 
 tmp=$(mktemp -d "${TMPDIR:-/tmp}/Stopwatch test.XXXXXXXX")
-export HOME="$tmp/Test Home"
-export CFFIXED_USER_HOME="$HOME"
+test_home="$tmp/Test Home"
 project="$tmp/Stopwatch source"
-apps="$HOME/Applications"
+apps="$test_home/Applications"
 app="$apps/Stopwatch.app"
 build="$project/dist/Stopwatch.app"
 icon=Resources/Stopwatch.icns
@@ -27,8 +26,12 @@ expect_failure() {
     test -z "$(find "$apps" -name '.Stopwatch.*' -print)"
 }
 
-mkdir "$HOME" "$project"
-cp -R Package.swift Info.plist Resources Sources Tests build.sh install.sh "$project"
+mkdir "$test_home" "$project"
+cp -R Package.swift Package.resolved Info.plist Resources Sources Tests build.sh install.sh "$project"
+# Reuse SwiftPM’s normal download cache, then isolate every installer invocation.
+swift package --package-path "$project" --force-resolved-versions resolve
+export HOME="$test_home"
+export CFFIXED_USER_HOME="$test_home"
 cd "$tmp"
 "$project/install.sh"
 codesign --verify --strict "$app"
@@ -37,6 +40,10 @@ cmp "$project/Info.plist" "$app/Contents/Info.plist"
 test "$(plutil -extract CFBundleIconFile raw "$app/Contents/Info.plist")" = Stopwatch.icns
 test "$(plutil -extract LSUIElement raw "$app/Contents/Info.plist")" = true
 cmp "$project/$icon" "$app/Contents/$icon"
+notice=Resources/GRDB-LICENSE.txt
+cmp "$project/$notice" "$app/Contents/$notice"
+privacy="$app/Contents/Resources/GRDB_GRDB.bundle/Contents/Resources/PrivacyInfo.xcprivacy"
+plutil -lint "$privacy"
 iconutil --convert iconset --output "$tmp/Stopwatch.iconset" "$app/Contents/$icon"
 for size in 16 32 128 256 512; do
     test -s "$tmp/Stopwatch.iconset/icon_${size}x${size}.png"
@@ -51,6 +58,13 @@ touch -t 200001010000 "$build" "$tmp/before"
 "$project/build.sh"
 test "$build" -nt "$tmp/before"
 cmp "$project/$icon" "$build/Contents/$icon"
+codesign --verify --strict "$build"
+
+# A missing dependency notice must be restored even when the binary has not changed.
+mv "$build/Contents/$notice" "$tmp/missing-license.txt"
+codesign --force --sign - "$build"
+"$project/build.sh"
+cmp "$project/$notice" "$build/Contents/$notice"
 codesign --verify --strict "$build"
 
 # Keep the real signed build and inject failures only in this temporary checkout.

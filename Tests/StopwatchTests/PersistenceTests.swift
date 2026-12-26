@@ -1,4 +1,5 @@
 import Foundation
+import GRDB
 import Testing
 @testable import Stopwatch
 
@@ -16,7 +17,7 @@ import Testing
     #expect(restored.selectedTask == nil)
     #expect(restored.timer == .ready)
     #expect(!restored.addTask(" édition "))
-    #expect(try folder.database().query("SELECT count(*) FROM sessions") { $0.integer(0) } == [0])
+    #expect(try folder.database().integers("SELECT count(*) FROM sessions") == [0])
 }
 
 @MainActor
@@ -36,9 +37,11 @@ import Testing
     #expect(session.finish(at: start + .seconds(1080)))
 
     let db = try folder.database()
-    let times = try db.query("""
-        SELECT started_at, ended_at, elapsed_seconds FROM sessions ORDER BY id
-        """) { [$0.integer(0), $0.integer(1), $0.integer(2)] }
+    let times = try db.read { db in
+        try Row.fetchAll(db, sql: """
+            SELECT started_at, ended_at, elapsed_seconds FROM sessions ORDER BY id
+            """).map { row -> [Double] in [row[0], row[1], row[2]] }
+    }
     #expect(times == [[90_000, 90_600, 600], [90_600, 87_000, 300], [87_000, 87_180, 180]])
     // Both rows on each side of a switch use exactly the same timestamp.
     let restored = try TimerSession(directory: folder.directory)
@@ -62,7 +65,7 @@ func aBreakNeverReplacesTheLastWorkReadingOnLaunch(interrupted: Bool) throws {
     let folder = TestFolder()
     defer { folder.remove() }
     let start = ContinuousClock.now
-    let db: SQLite
+    let db: DatabaseQueue
     do {
         let session = try TimerSession(directory: folder.directory)
         db = try folder.database()
@@ -72,7 +75,7 @@ func aBreakNeverReplacesTheLastWorkReadingOnLaunch(interrupted: Bool) throws {
         session.perform(.setBreakMinutes(20), at: start + .seconds(4))
         session.checkpoint(at: start + .seconds(5))
         #expect(session.addIdleTask("Reading"))
-        #expect(try db.query("SELECT elapsed_seconds FROM sessions") { $0.integer(0) } == [5])
+        #expect(try db.integers("SELECT elapsed_seconds FROM sessions") == [5])
         let breakStart = start + .milliseconds(10_750)
         session.perform(.takeBreak, at: breakStart)
         session.checkpoint(at: breakStart + .seconds(1205))
@@ -84,10 +87,13 @@ func aBreakNeverReplacesTheLastWorkReadingOnLaunch(interrupted: Bool) throws {
     #expect(restored.selectedTask == "Writing")
     #expect(restored.breakDuration == nil)
     #expect(restored.timer == .paused(.init(session: .seconds(11), total: .seconds(11))))
-    #expect(try db.query("SELECT kind FROM sessions ORDER BY id") { try $0.text(0) } == ["work", "break"])
-    let breaks = try db.query("""
-        SELECT planned_seconds, elapsed_seconds FROM sessions WHERE kind='break' AND ended_at IS NOT NULL
-        """) { [$0.integer(0), $0.integer(1)] }
+    #expect(try db.strings("SELECT kind FROM sessions ORDER BY id") == ["work", "break"])
+    let breaks = try db.read { db in
+        try Row.fetchAll(db, sql: """
+            SELECT planned_seconds, elapsed_seconds FROM sessions
+            WHERE kind='break' AND ended_at IS NOT NULL
+            """).map { row -> [Int] in [row[0], row[1]] }
+    }
     #expect(breaks == [[1200, interrupted ? 1205 : 1207]])
 }
 
@@ -109,9 +115,9 @@ func aBreakNeverReplacesTheLastWorkReadingOnLaunch(interrupted: Bool) throws {
         }
         date = Date(timeIntervalSince1970: 180)
         session.checkpoint(at: start + .seconds(880))
-        let open = try folder.database().query("""
+        let open = try folder.database().integers("""
             SELECT elapsed_seconds FROM sessions WHERE ended_at IS NULL
-            """) { $0.integer(0) }
+            """)
         #expect(open == [180])
         // Dropping the owner without finish() leaves the last checkpoint open.
     }
@@ -119,9 +125,7 @@ func aBreakNeverReplacesTheLastWorkReadingOnLaunch(interrupted: Bool) throws {
         let restored = try TimerSession(directory: folder.directory)
         #expect(restored.timer == .paused(.init(session: .seconds(180), total: .seconds(780))))
         #expect(restored.finish())
-        let ends = try folder.database().query("SELECT ended_at FROM sessions ORDER BY id") {
-            $0.integer(0)
-        }
+        let ends = try folder.database().integers("SELECT ended_at FROM sessions ORDER BY id")
         #expect(ends == [0, 180])
     }
 }
@@ -143,10 +147,8 @@ func aBreakNeverReplacesTheLastWorkReadingOnLaunch(interrupted: Bool) throws {
     #expect(!session.addTask("Reading", at: start + .seconds(5)))
     #expect(session.selectedTask == "Writing")
     #expect(session.timer.isRunning)
-    #expect(try db.query("SELECT name FROM tasks") { try $0.text(0) } == ["Writing"])
-    #expect(try db.query("SELECT count(*) FROM sessions WHERE ended_at IS NULL") {
-        $0.integer(0)
-    } == [1])
+    #expect(try db.strings("SELECT name FROM tasks") == ["Writing"])
+    #expect(try db.integers("SELECT count(*) FROM sessions WHERE ended_at IS NULL") == [1])
     date = Date(timeIntervalSince1970: 10)
     session.retrySave = {
         date.addTimeInterval(30)
@@ -154,11 +156,16 @@ func aBreakNeverReplacesTheLastWorkReadingOnLaunch(interrupted: Bool) throws {
         return true
     }
     #expect(session.addTask("Reading", at: start + .seconds(10)))
-    let times = try db.query("SELECT started_at, last_saved_at FROM sessions ORDER BY id") {
-        [$0.integer(0), $0.integer(1)]
+    let times = try db.read { db in
+        try Row.fetchAll(db, sql: "SELECT started_at, last_saved_at FROM sessions ORDER BY id")
+            .map { row -> [Double] in [row[0], row[1]] }
     }
     #expect(times == [[0, 10], [10, 10]])
     #expect(session.total(for: "Writing") == .seconds(10))
+    #expect(session.finish(at: start + .seconds(40)))
+    let reopened = try TimerSession(directory: folder.directory)
+    #expect(reopened.reading == .init(session: .seconds(30), total: .seconds(30)))
+    #expect(reopened.total(for: "Writing") == .seconds(10))
 }
 
 @MainActor
@@ -168,7 +175,7 @@ func aBreakNeverReplacesTheLastWorkReadingOnLaunch(interrupted: Bool) throws {
     let session = try TimerSession(directory: folder.directory)
     let db = try folder.database()
     func active() throws -> [Int64] {
-        try db.query("SELECT elapsed_seconds FROM sessions WHERE ended_at IS NULL") { $0.integer(0) }
+        try db.integers("SELECT elapsed_seconds FROM sessions WHERE ended_at IS NULL")
     }
     func waitForTick() async throws {
         let deadline = ContinuousClock.now + .seconds(3)
@@ -190,9 +197,9 @@ func aBreakNeverReplacesTheLastWorkReadingOnLaunch(interrupted: Bool) throws {
     session.selectTask("Writing")
     session.perform(.pauseImmediately)
     #expect(try active().isEmpty)
-    let version = try db.query("PRAGMA data_version") { $0.integer(0) }
+    let version = try db.integers("PRAGMA data_version")
     try await Task.sleep(for: .milliseconds(1050))
-    #expect(try db.query("PRAGMA data_version") { $0.integer(0) } == version)
-    #expect(try db.query("SELECT kind FROM sessions ORDER BY id") { try $0.text(0) }
+    #expect(try db.integers("PRAGMA data_version") == version)
+    #expect(try db.strings("SELECT kind FROM sessions ORDER BY id")
         == ["work", "break", "work"])
 }
