@@ -71,7 +71,7 @@ enum Stopwatch: Equatable {
     func completedReading(at now: ContinuousClock.Instant) -> Reading {
         guard case let .running(since, previous, _) = self else { return reading(at: now) }
         let elapsed = since.duration(to: now)
-        let rounded = Duration.seconds((elapsed + .milliseconds(500)).components.seconds)
+        let rounded = Duration.seconds(elapsed.roundedSeconds)
         return Reading(session: rounded, total: previous + rounded)
     }
 
@@ -114,6 +114,8 @@ enum Stopwatch: Equatable {
 }
 
 extension Duration {
+    var roundedSeconds: Int64 { (self + .milliseconds(500)).components.seconds }
+
     var timerDisplay: String {
         let seconds = components.seconds
         return String(format: "%02lld:%02lld:%02lld", seconds / 3600, seconds / 60 % 60, seconds % 60)
