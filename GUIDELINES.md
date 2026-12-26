@@ -266,3 +266,26 @@ remains visible and keeps its elapsed time.
 
 Wrap prose in Markdown, plain text, research notes and similar files at about 100 characters per
 source line. Keep links and commands intact so they remain usable when reading the source directly.
+
+## Swift formatting
+
+Use the formatter bundled with Swift. [`.swift-format`](.swift-format) sets four-space indentation
+and a 100-column target. Output can vary by toolchain. Check `swift format --version` when
+comparing results.
+
+From your worktree root, run this read-only check. Warnings are advisory. To check one file,
+replace `-r Sources Tests` with its path.
+
+```sh
+swift format lint -r Sources Tests
+```
+
+To format one file, replace `path/to/File.swift` in both commands. Review the full diff before
+staging. The formatter can also rewrite `case let` patterns and move access modifiers.
+
+```sh
+swift format format --in-place path/to/File.swift
+git diff -- path/to/File.swift
+```
+
+Keep unrelated formatting cleanup in a separate reviewed PR.
