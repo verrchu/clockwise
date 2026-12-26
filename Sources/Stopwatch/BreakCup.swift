@@ -5,8 +5,9 @@ struct BreakCup: View {
     private struct ExposedGlass: Shape {
         func path(in rect: CGRect) -> Path {
             var path = Path(rect)
-            let timer = CGRect(x: rect.maxX - TimerView.size.width, y: rect.minY,
-                               width: TimerView.size.width, height: rect.height)
+            let timer = CGRect(
+                x: rect.maxX - TimerView.size.width, y: rect.minY,
+                width: TimerView.size.width, height: rect.height)
             path.addPath(TimerShape.enclosure.path(in: timer))
             return path
         }
@@ -57,8 +58,9 @@ private struct Steam: View {
                         control1: CGPoint(x: x + 6 + drift, y: size.height * 0.68),
                         control2: CGPoint(x: x - 6 + drift, y: size.height * 0.46)
                     )
-                    context.stroke(steam, with: .color(.white),
-                                   style: StrokeStyle(lineWidth: 2.6, lineCap: .round))
+                    context.stroke(
+                        steam, with: .color(.white),
+                        style: StrokeStyle(lineWidth: 2.6, lineCap: .round))
                 }
             }
         }

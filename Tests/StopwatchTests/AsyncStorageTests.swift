@@ -2,6 +2,7 @@ import Foundation
 import GRDB
 import Synchronization
 import Testing
+
 @testable import Stopwatch
 
 /// Hold the writer inside SQLite's first session update, after the row has changed but
@@ -41,7 +42,8 @@ private final class StorageGate: TransactionObserver, Sendable {
 
     func store(in folder: TestFolder) -> SessionStore {
         var config = Configuration()
-        config.prepareDatabase { db in db.add(transactionObserver: self, extent: .databaseLifetime) }
+        config.prepareDatabase { db in db.add(transactionObserver: self, extent: .databaseLifetime)
+        }
         return SessionStore(directory: folder.directory, configuration: config)
     }
 }
@@ -67,7 +69,8 @@ func aHeldCheckpointAllowsLiveTicksSwitchAndQuit(withBreak: Bool) async throws {
     #expect(menu.session.addIdleTask("Reading"))
     #expect(await session.flush())
     let db = try folder.database()
-    try db.execute("""
+    try db.execute(
+        """
         CREATE TABLE saves(session INTEGER, seconds INTEGER, closed INTEGER);
         CREATE TRIGGER record_save AFTER UPDATE ON sessions BEGIN
             INSERT INTO saves VALUES (NEW.id, NEW.elapsed_seconds, NEW.ended_at IS NOT NULL);
@@ -94,7 +97,7 @@ func aHeldCheckpointAllowsLiveTicksSwitchAndQuit(withBreak: Bool) async throws {
     }
     let switchAt = start + .seconds(withBreak ? 11 : 8)
     menu.session.selectTask("Reading", at: switchAt)
-    session.checkpoint(at: start + .seconds(7)) // A delayed sample from the previous interval.
+    session.checkpoint(at: start + .seconds(7))  // A delayed sample from the previous interval.
     #expect(first.session.selectedTask == "Reading")
     #expect(second.session.reading.session == .zero)
     #expect(second.session.total(for: "Writing") == .seconds(8))
@@ -112,14 +115,17 @@ func aHeldCheckpointAllowsLiveTicksSwitchAndQuit(withBreak: Bool) async throws {
     #expect(try db.integers("SELECT seconds FROM saves WHERE NOT closed ORDER BY rowid") == [5, 7])
     let closures = try db.integers("SELECT session FROM saves WHERE closed ORDER BY rowid")
     #expect(closures == (withBreak ? [1, 2, 3] : [1, 2]))
-    let rows = try db.strings("""
+    let rows = try db.strings(
+        """
         SELECT printf('%s %s %d %d %d %d', name, kind, started_at, ended_at, elapsed_seconds,
                       planned_seconds)
         FROM sessions JOIN tasks ON tasks.id = task_id ORDER BY sessions.id
         """)
-    #expect(rows == (withBreak
-        ? ["Writing work 0 8 8 0", "Writing break 8 11 3 1200", "Reading work 11 14 3 0"]
-        : ["Writing work 0 8 8 0", "Reading work 8 11 3 0"]))
+    #expect(
+        rows
+            == (withBreak
+                ? ["Writing work 0 8 8 0", "Writing break 8 11 3 1200", "Reading work 11 14 3 0"]
+                : ["Writing work 0 8 8 0", "Reading work 8 11 3 0"]))
     let reopened = try await TimerSession(directory: folder.directory)
     #expect(reopened.total(for: "Writing") == .seconds(8))
     #expect(reopened.timer == .paused(.init(session: .seconds(3), total: .seconds(3))))
@@ -135,10 +141,12 @@ func quitShowsTheFinalWorkReadingWhileAWriteIsHeld(duringBreak: Bool) async thro
         folder.remove()
     }
     var samples = 0
-    let session = try await TimerSession(store: gate.store(in: folder), wallTime: {
-        samples += 1
-        return Date(timeIntervalSince1970: Double(samples))
-    })
+    let session = try await TimerSession(
+        store: gate.store(in: folder),
+        wallTime: {
+            samples += 1
+            return Date(timeIntervalSince1970: Double(samples))
+        })
     let start = ContinuousClock.now + .seconds(60)
     #expect(session.addTask("Writing", at: start))
     session.checkpoint(at: start + .seconds(1))
@@ -169,8 +177,9 @@ func quitShowsTheFinalWorkReadingWhileAWriteIsHeld(duringBreak: Bool) async thro
     #expect(reopened.total(for: "Writing") == pending.total)
     #expect(reopened.total(for: "Reading") == .seconds(2))
     let db = try folder.database()
-    #expect(try db.integers("SELECT ended_at FROM sessions ORDER BY id DESC LIMIT 1")
-        == [Int64(finalSample)])
+    #expect(
+        try db.integers("SELECT ended_at FROM sessions ORDER BY id DESC LIMIT 1")
+            == [Int64(finalSample)])
     let breaks = try db.integers("SELECT elapsed_seconds FROM sessions WHERE kind = 'break'")
     #expect(breaks == (duringBreak ? [2] : []))
 }
@@ -216,7 +225,8 @@ func failedCheckpointOrFinalSaveDuringQuit(failedAt: Int, retry: Bool) async thr
     #expect(session.addTask("Writing", at: start))
     #expect(await session.flush())
     let db = try folder.database()
-    try db.execute("""
+    try db.execute(
+        """
         CREATE TRIGGER reject_save BEFORE UPDATE ON sessions WHEN NEW.last_saved_at = \(failedAt)
         BEGIN SELECT RAISE(FAIL, 'test'); END;
         """)
@@ -225,8 +235,9 @@ func failedCheckpointOrFinalSaveDuringQuit(failedAt: Int, retry: Bool) async thr
         alerts += 1
         wall.addTimeInterval(300)
         #expect(session?.acceptsChanges == false)
-        #expect((try? db.integers("SELECT last_saved_at FROM sessions WHERE ended_at IS NULL"))
-            == [failedAt == 5 ? 0 : 8])
+        #expect(
+            (try? db.integers("SELECT last_saved_at FROM sessions WHERE ended_at IS NULL"))
+                == [failedAt == 5 ? 0 : 8])
         return retry && (try? db.execute("DROP TRIGGER reject_save")) != nil
     }
     wall.addTimeInterval(5)
@@ -260,9 +271,11 @@ func failedCheckpointOrFinalSaveDuringQuit(failedAt: Int, retry: Bool) async thr
     let start = ContinuousClock.now
     let first = SessionInterval(task: "Writing", since: start, plannedSeconds: nil)
     let second = SessionInterval(task: "Reading", since: start + .seconds(3), plannedSeconds: nil)
-    try await store.apply(.transition(from: nil, to: first, creatingTask: true, at: start, date: .now))
-    let change = SessionEvent.transition(from: first, to: second, creatingTask: true,
-                                         at: second.since, date: .now)
+    try await store.apply(
+        .transition(from: nil, to: first, creatingTask: true, at: start, date: .now))
+    let change = SessionEvent.transition(
+        from: first, to: second, creatingTask: true,
+        at: second.since, date: .now)
     let task = Task { try await store.apply(change) }
     try await gate.waitForEntry()
     task.cancel()
@@ -289,7 +302,8 @@ func failedCheckpointOrFinalSaveDuringQuit(failedAt: Int, retry: Bool) async thr
     }
     _ = try await folder.restore()
     let db = try folder.database()
-    try db.execute("""
+    try db.execute(
+        """
         INSERT INTO tasks(name, creation_order) VALUES ('Writing', 0);
         INSERT INTO sessions(task_id, kind, started_at, last_saved_at, elapsed_seconds)
         VALUES (1, 'work', 0, 7, 7);
@@ -317,7 +331,8 @@ func failedCheckpointOrFinalSaveDuringQuit(failedAt: Int, retry: Bool) async thr
     session.checkpoint(at: start + .seconds(2))
     #expect(await session.flush())
     let db = try folder.database()
-    try db.execute("""
+    try db.execute(
+        """
         CREATE TRIGGER reject_start BEFORE INSERT ON sessions BEGIN
             SELECT RAISE(FAIL, 'test');
         END;
@@ -345,9 +360,11 @@ func failedCheckpointOrFinalSaveDuringQuit(failedAt: Int, retry: Bool) async thr
     _ = try await store.restore()
     let start = ContinuousClock.now
     let work = SessionInterval(task: "Writing", since: start, plannedSeconds: nil)
-    try await store.apply(.transition(from: nil, to: work, creatingTask: true, at: start, date: .now))
+    try await store.apply(
+        .transition(from: nil, to: work, creatingTask: true, at: start, date: .now))
     let db = try folder.database()
-    try db.execute("""
+    try db.execute(
+        """
         UPDATE sessions SET ended_at = last_saved_at;
         INSERT INTO sessions(task_id, kind, started_at, last_saved_at) VALUES (1, 'work', 1, 1);
         """)

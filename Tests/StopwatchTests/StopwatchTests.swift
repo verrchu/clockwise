@@ -1,8 +1,9 @@
 import Testing
+
 @testable import Stopwatch
 
-private extension Stopwatch {
-    mutating func confirmBreak(at time: ContinuousClock.Instant) {
+extension Stopwatch {
+    fileprivate mutating func confirmBreak(at time: ContinuousClock.Instant) {
         perform(.choose, at: time)
         perform(.chooseBreak, at: time)
         perform(.takeBreak, at: time)

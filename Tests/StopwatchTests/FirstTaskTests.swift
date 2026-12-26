@@ -1,5 +1,6 @@
 import SwiftUI
 import Testing
+
 @testable import Stopwatch
 
 @MainActor
@@ -15,8 +16,10 @@ import Testing
         #expect(session.timer.primaryAction == nil)
         #expect(status.action == "Play")
         #expect(status.symbol == "play.fill")
-        let actions: [Stopwatch.Action] = [.start, .choose, .pause, .pauseImmediately,
-                                           .chooseBreak, .setBreakMinutes(30), .takeBreak, .back]
+        let actions: [Stopwatch.Action] = [
+            .start, .choose, .pause, .pauseImmediately,
+            .chooseBreak, .setBreakMinutes(30), .takeBreak, .back,
+        ]
         for action in actions {
             session.perform(action)
         }
@@ -37,7 +40,8 @@ import Testing
     #expect(field.fittingSize == frame.size)
     #expect(frame.minX == TimerShape.createButton.minX)
     #expect(frame.midY == TimerView.size.height - TimerShape.createButton.midY)
-    #expect(frame.maxX + 2 * (TimerShape.editorSpacing + TimerShape.editorHeight)
+    #expect(
+        frame.maxX + 2 * (TimerShape.editorSpacing + TimerShape.editorHeight)
             == TimerShape.createButton.maxX)
     for x in [frame.minX + 1, frame.midX, frame.maxX - 1] {
         let point = CGPoint(x: x, y: frame.midY)

@@ -83,8 +83,11 @@ struct TaskMenuView: View {
         .background {
             // Let the popover clip the glass to its corners and arrow.
             Color.black
-                .opacity(Self.backingOpacity(contrast: contrast,
-                                             reduceTransparency: reduceTransparency))
+                .opacity(
+                    Self.backingOpacity(
+                        contrast: contrast,
+                        reduceTransparency: reduceTransparency)
+                )
                 .glassEffect(.regular, in: Rectangle())
                 .ignoresSafeArea()
         }
@@ -106,7 +109,9 @@ struct TaskMenuView: View {
 
     private var createTask: some View {
         let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
-        return Button { draft.target = .first } label: {
+        return Button {
+            draft.target = .first
+        } label: {
             HStack(spacing: 8) {
                 Image(systemName: "plus").font(.system(size: 15, weight: .semibold))
                 Text("Create Task").font(.system(size: 17, weight: .medium))
@@ -150,7 +155,9 @@ struct TaskMenuView: View {
         let mint = TimerStatus.mint
         let shape = RoundedRectangle(cornerRadius: 12)
         return HStack(spacing: 4) {
-            Button { select(name, pause: running) } label: {
+            Button {
+                select(name, pause: running)
+            } label: {
                 Image(systemName: running ? "pause.fill" : "play.fill")
                     .font(.system(size: 15, weight: .bold))
                     .foregroundStyle(running ? mint : .white)
@@ -185,8 +192,10 @@ struct TaskMenuView: View {
         .padding(.vertical, 3)
         .padding(.trailing, 2)
         // Keep the mint total legible without darkening the rest of the menu.
-        .background(Color(red: 0.02, green: 0.19, blue: 0.15)
-            .opacity(running ? 0.23 : 0), in: shape)
+        .background(
+            Color(red: 0.02, green: 0.19, blue: 0.15)
+                .opacity(running ? 0.23 : 0), in: shape
+        )
         .overlay {
             shape.strokeBorder((running ? mint : .white).opacity(selected ? 0.27 : 0))
                 .allowsHitTesting(false)
@@ -268,8 +277,10 @@ private struct MenuHighlight: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .background(.white.opacity(hover.active ? 0.1 : 0),
-                        in: RoundedRectangle(cornerRadius: 10))
+            .background(
+                .white.opacity(hover.active ? 0.1 : 0),
+                in: RoundedRectangle(cornerRadius: 10)
+            )
             .onHover { hover.active = $0 }
     }
 }

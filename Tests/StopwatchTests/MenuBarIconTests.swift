@@ -1,5 +1,6 @@
 import AppKit
 import Testing
+
 @testable import Stopwatch
 
 @MainActor
@@ -8,11 +9,12 @@ func menuBarIconKeepsFourSegmentsAndAnUpwardBeam(scale: Int) throws {
     let icon = TimerMenu(session: TimerSession()).icon
     #expect(icon.size == NSSize(width: 18, height: 18))
     let pixels = 18 * scale
-    let bitmap = try #require(NSBitmapImageRep(
-        bitmapDataPlanes: nil, pixelsWide: pixels, pixelsHigh: pixels, bitsPerSample: 8,
-        samplesPerPixel: 4, hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB,
-        bytesPerRow: 0, bitsPerPixel: 0
-    ))
+    let bitmap = try #require(
+        NSBitmapImageRep(
+            bitmapDataPlanes: nil, pixelsWide: pixels, pixelsHigh: pixels, bitsPerSample: 8,
+            samplesPerPixel: 4, hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB,
+            bytesPerRow: 0, bitsPerPixel: 0
+        ))
     let context = try #require(NSGraphicsContext(bitmapImageRep: bitmap))
     NSGraphicsContext.saveGraphicsState()
     defer { NSGraphicsContext.restoreGraphicsState() }

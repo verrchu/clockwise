@@ -3,8 +3,9 @@ import SwiftUI
 /// Coordinates in the two columns to the right of Back, shared by drawing and hit testing.
 enum BreakPickerLayout {
     static let size = CGSize(width: 2 * TimerShape.columnWidth, height: TimerShape.capsule.height)
-    static let cup = CGRect(x: 8, y: (size.height - TimerShape.symbolSize) / 2,
-                            width: TimerShape.symbolSize, height: TimerShape.symbolSize)
+    static let cup = CGRect(
+        x: 8, y: (size.height - TimerShape.symbolSize) / 2,
+        width: TimerShape.symbolSize, height: TimerShape.symbolSize)
     static let stops = Stopwatch.maximumBreakMinutes / Stopwatch.breakStep
     static let spacing: CGFloat = 15
     static let zero: CGFloat = 84
@@ -28,7 +29,9 @@ struct BreakPicker: View {
 
     var body: some View {
         ZStack(alignment: .topLeading) {
-            Button { perform(.takeBreak) } label: {
+            Button {
+                perform(.takeBreak)
+            } label: {
                 Image(systemName: "cup.and.saucer.fill")
                     .font(.system(size: 18, weight: .medium))
                     .foregroundStyle(.white)
@@ -105,7 +108,8 @@ struct BreakPicker: View {
         .contentShape(Rectangle())
         .help("Click or drag to choose a break duration")
         .accessibilityRepresentation {
-            let value = Binding(get: { Double(minutes) }, set: { perform(.setBreakMinutes(Int($0))) })
+            let value = Binding(
+                get: { Double(minutes) }, set: { perform(.setBreakMinutes(Int($0))) })
             let step = Double(Stopwatch.breakStep)
             Slider(value: value, in: step...Double(Stopwatch.maximumBreakMinutes), step: step) {
                 Text("Break duration")

@@ -1,6 +1,7 @@
 import AppKit
 import Combine
 import Testing
+
 @testable import Stopwatch
 
 @Test(arguments: [
@@ -12,7 +13,7 @@ import Testing
     (86_399.5, 0, "23:59", 0.5),
     (86_400.0, 0, "00:00", 60.0),
     (0.0, 20_700, "05:45", 60.0),
-    (0.0, -28_800, "16:00", 60.0)
+    (0.0, -28_800, "16:00", 60.0),
 ])
 func localClockUses24HoursAndTargetsTheNextMinute(
     seconds: TimeInterval, offset: Int, expected: String, delay: TimeInterval
@@ -84,9 +85,13 @@ private func waitForClock(_ clock: WallClock, at date: Date) async throws {
     var externalTimes: [String] = []
     let first = laptop.clock.$time.sink { laptopTimes.append($0) }
     let second = external.clock.$time.sink { externalTimes.append($0) }
-    defer { first.cancel(); second.cancel() }
+    defer {
+        first.cancel()
+        second.cancel()
+    }
     let actions: [Stopwatch.Action?] = [
-        nil, .start, .choose, .pause, .start, .choose, .chooseBreak, .setBreakMinutes(35), .takeBreak
+        nil, .start, .choose, .pause, .start, .choose, .chooseBreak, .setBreakMinutes(35),
+        .takeBreak,
     ]
     for action in actions {
         if action == .start, session.selectedTask == nil {

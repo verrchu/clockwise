@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+
 @testable import Stopwatch
 
 private let visible = NSRect(x: -1200, y: 48, width: 1200, height: 760)

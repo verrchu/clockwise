@@ -1,6 +1,7 @@
 import Foundation
 import GRDB
 import Testing
+
 @testable import Stopwatch
 
 struct TestFolder {
@@ -11,7 +12,9 @@ struct TestFolder {
 
     func database() throws -> DatabaseQueue { try DatabaseQueue(path: file.path) }
 
-    func restore(migrator: DatabaseMigrator = Migrations.migrator) async throws -> SessionStore.Saved {
+    func restore(migrator: DatabaseMigrator = Migrations.migrator) async throws
+        -> SessionStore.Saved
+    {
         let store = SessionStore(directory: directory)
         let saved = try await store.restore(migrator: migrator)
         await store.close()
@@ -48,52 +51,63 @@ extension DatabaseQueue {
     let db = try folder.database()
     #expect(try db.strings("SELECT identifier FROM grdb_migrations") == ["v001"])
     #expect(try db.integers("PRAGMA user_version") == [0])
-    #expect(try db.integers("PRAGMA application_id") == [0x53545743])
+    #expect(try db.integers("PRAGMA application_id") == [0x5354_5743])
     func columns(_ table: String) throws -> [String] {
-        try db.strings("""
+        try db.strings(
+            """
             SELECT name || ' ' || type || CASE pk WHEN 1 THEN ' PK' ELSE '' END
             FROM pragma_table_info('\(table)') ORDER BY cid
             """)
     }
     #expect(try columns("grdb_migrations") == ["identifier TEXT PK"])
     #expect(try columns("tasks") == ["id INTEGER PK", "name TEXT", "creation_order INTEGER"])
-    #expect(try columns("sessions") == [
-        "id INTEGER PK", "task_id INTEGER", "kind TEXT", "started_at REAL", "ended_at REAL",
-        "last_saved_at REAL", "elapsed_seconds INTEGER", "planned_seconds INTEGER",
-    ])
-    let foreignKeys = try db.strings("""
+    #expect(
+        try columns("sessions") == [
+            "id INTEGER PK", "task_id INTEGER", "kind TEXT", "started_at REAL", "ended_at REAL",
+            "last_saved_at REAL", "elapsed_seconds INTEGER", "planned_seconds INTEGER",
+        ])
+    let foreignKeys = try db.strings(
+        """
         SELECT "from" || ' -> ' || "table" || '.' || "to" FROM pragma_foreign_key_list('sessions')
         """)
     #expect(foreignKeys == ["task_id -> tasks.id"])
-    try db.execute("""
+    try db.execute(
+        """
         INSERT INTO sessions(task_id, kind, started_at, last_saved_at) VALUES (1, 'work', 0, 0)
         """)
     #expect(throws: DatabaseError.self) {
-        try db.execute("""
+        try db.execute(
+            """
             INSERT INTO sessions(task_id, kind, started_at, last_saved_at, planned_seconds)
             VALUES (2, 'break', 1, 1, 300)
             """)
     }
     try db.execute("UPDATE sessions SET ended_at = last_saved_at")
     #expect(throws: DatabaseError.self) {
-        try db.execute("""
+        try db.execute(
+            """
             INSERT INTO sessions(task_id, kind, started_at, last_saved_at) VALUES (2, 'break', 1, 1)
             """)
     }
     #expect(throws: DatabaseError.self) {
-        try db.execute("""
+        try db.execute(
+            """
             INSERT INTO sessions(task_id, kind, started_at, last_saved_at) VALUES (3, 'work', 1, 1)
             """)
     }
 }
 
-@Test func firstGRDBLaunchLeavesTheLegacyStoreAloneAndSubsequentLaunchesRestoreNewTasks() async throws {
+@Test func firstGRDBLaunchLeavesTheLegacyStoreAloneAndSubsequentLaunchesRestoreNewTasks()
+    async throws
+{
     let folder = TestFolder()
     defer { folder.remove() }
     let legacy = folder.directory.appending(component: "stopwatch.sqlite")
-    try FileManager.default.createDirectory(at: folder.directory, withIntermediateDirectories: false)
+    try FileManager.default.createDirectory(
+        at: folder.directory, withIntermediateDirectories: false)
     let old = try DatabaseQueue(path: legacy.path)
-    try old.execute("""
+    try old.execute(
+        """
         PRAGMA application_id = 0x53545743;
         PRAGMA user_version = 1;
         CREATE TABLE tasks(id INTEGER PRIMARY KEY, name TEXT, creation_order INTEGER);
@@ -179,7 +193,8 @@ func incompleteHistoryCannotReplayTheInitialMigration(_ change: String) async th
 func damagedFilesAreNeverReplaced(_ bytes: Data) async throws {
     let folder = TestFolder()
     defer { folder.remove() }
-    try FileManager.default.createDirectory(at: folder.directory, withIntermediateDirectories: false)
+    try FileManager.default.createDirectory(
+        at: folder.directory, withIntermediateDirectories: false)
     try bytes.write(to: folder.file)
     await #expect(throws: StorageError.damaged) {
         _ = try await folder.restore()
@@ -214,7 +229,8 @@ func damagedFilesAreNeverReplaced(_ bytes: Data) async throws {
     configuration.allowsUnsafeTransactions = true
     let db = try DatabaseQueue(path: folder.file.path, configuration: configuration)
     try await db.writeWithoutTransaction { writer in
-        try writer.execute(sql: "BEGIN; INSERT INTO tasks(name, creation_order) VALUES ('Writing', 0)")
+        try writer.execute(
+            sql: "BEGIN; INSERT INTO tasks(name, creation_order) VALUES ('Writing', 0)")
     }
     await #expect(throws: StorageError.inUse) {
         _ = try await folder.restore()
@@ -229,7 +245,8 @@ func damagedFilesAreNeverReplaced(_ bytes: Data) async throws {
     defer { folder.remove() }
     _ = try await folder.restore()
     let before = try Data(contentsOf: folder.file)
-    try FileManager.default.setAttributes([.posixPermissions: 0o400], ofItemAtPath: folder.file.path)
+    try FileManager.default.setAttributes(
+        [.posixPermissions: 0o400], ofItemAtPath: folder.file.path)
     await #expect(throws: StorageError.unavailable) {
         _ = try await folder.restore()
     }
@@ -258,7 +275,8 @@ func damagedFilesAreNeverReplaced(_ bytes: Data) async throws {
     defer { folder.remove() }
     _ = try await folder.restore()
     let db = try folder.database()
-    try db.execute("""
+    try db.execute(
+        """
         INSERT INTO tasks(name, creation_order) VALUES ('Writing', 0);
         INSERT INTO sessions(task_id, kind, started_at, last_saved_at) VALUES (1, 'work', 0, 0);
         INSERT INTO sessions(task_id, kind, started_at, ended_at, last_saved_at)
@@ -315,7 +333,8 @@ func damagedFilesAreNeverReplaced(_ bytes: Data) async throws {
     let db = try source.database()
     #expect(try db.integers("SELECT elapsed_seconds FROM sessions WHERE ended_at IS NULL") == [8])
     #expect(await session.finish(at: start + .seconds(10)).value)
-    #expect(try db.integers("SELECT elapsed_seconds FROM sessions WHERE ended_at IS NOT NULL") == [10])
+    #expect(
+        try db.integers("SELECT elapsed_seconds FROM sessions WHERE ended_at IS NOT NULL") == [10])
 }
 
 @Test func firstLaunchCannotOverwriteAFileThatAppearsDuringMigration() async throws {

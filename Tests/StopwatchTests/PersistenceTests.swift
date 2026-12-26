@@ -1,6 +1,7 @@
 import Foundation
 import GRDB
 import Testing
+
 @testable import Stopwatch
 
 @MainActor
@@ -38,9 +39,12 @@ import Testing
 
     let db = try folder.database()
     let times = try await db.read { db in
-        try Row.fetchAll(db, sql: """
-            SELECT started_at, ended_at, elapsed_seconds FROM sessions ORDER BY id
-            """).map { row -> [Double] in [row[0], row[1], row[2]] }
+        try Row.fetchAll(
+            db,
+            sql: """
+                SELECT started_at, ended_at, elapsed_seconds FROM sessions ORDER BY id
+                """
+        ).map { row -> [Double] in [row[0], row[1], row[2]] }
     }
     #expect(times == [[90_000, 90_600, 600], [90_600, 87_000, 300], [87_000, 87_180, 180]])
     // Both rows on each side of a switch use exactly the same timestamp.
@@ -96,10 +100,13 @@ func aBreakNeverReplacesTheLastWorkReadingOnLaunch(interrupted: Bool) async thro
     #expect(restored.timer == .paused(.init(session: .seconds(11), total: .seconds(11))))
     #expect(try db.strings("SELECT kind FROM sessions ORDER BY id") == ["work", "break"])
     let breaks = try await db.read { db in
-        try Row.fetchAll(db, sql: """
-            SELECT planned_seconds, elapsed_seconds FROM sessions
-            WHERE kind='break' AND ended_at IS NOT NULL
-            """).map { row -> [Int] in [row[0], row[1]] }
+        try Row.fetchAll(
+            db,
+            sql: """
+                SELECT planned_seconds, elapsed_seconds FROM sessions
+                WHERE kind='break' AND ended_at IS NOT NULL
+                """
+        ).map { row -> [Int] in [row[0], row[1]] }
     }
     #expect(breaks == [[1200, interrupted ? 1205 : 1207]])
 }
@@ -124,7 +131,8 @@ func aBreakNeverReplacesTheLastWorkReadingOnLaunch(interrupted: Bool) async thro
         date = Date(timeIntervalSince1970: 180)
         session.checkpoint(at: start + .seconds(880))
         #expect(await session.flush())
-        let open = try folder.database().integers("""
+        let open = try folder.database().integers(
+            """
             SELECT elapsed_seconds FROM sessions WHERE ended_at IS NULL
             """)
         #expect(open == [180])
@@ -150,7 +158,8 @@ func aBreakNeverReplacesTheLastWorkReadingOnLaunch(interrupted: Bool) async thro
     session.addTask("Writing", at: start)
     #expect(await session.flush())
     let db = try folder.database()
-    try db.execute("""
+    try db.execute(
+        """
         CREATE TRIGGER reject_start BEFORE INSERT ON sessions BEGIN
             SELECT RAISE(FAIL, 'test');
         END;
@@ -192,7 +201,8 @@ func aBreakNeverReplacesTheLastWorkReadingOnLaunch(interrupted: Bool) async thro
     func waitForTick() async throws {
         let deadline = ContinuousClock.now + .seconds(3)
         while (session.breakDuration ?? session.reading.session) < .seconds(1),
-              ContinuousClock.now < deadline {
+            ContinuousClock.now < deadline
+        {
             try await Task.sleep(for: .milliseconds(5))
         }
         #expect(await session.flush())
@@ -215,6 +225,7 @@ func aBreakNeverReplacesTheLastWorkReadingOnLaunch(interrupted: Bool) async thro
     let version = try db.integers("PRAGMA data_version")
     try await Task.sleep(for: .milliseconds(1050))
     #expect(try db.integers("PRAGMA data_version") == version)
-    #expect(try db.strings("SELECT kind FROM sessions ORDER BY id")
-        == ["work", "break", "work"])
+    #expect(
+        try db.strings("SELECT kind FROM sessions ORDER BY id")
+            == ["work", "break", "work"])
 }

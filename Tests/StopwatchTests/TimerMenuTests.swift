@@ -1,6 +1,7 @@
 import AppKit
 import SwiftUI
 import Testing
+
 @testable import Stopwatch
 
 @MainActor
@@ -32,7 +33,7 @@ import Testing
     let edit = try #require(main.item(withTitle: "Edit")?.submenu)
     for (key, selector) in [
         ("a", #selector(NSText.selectAll(_:))), ("x", #selector(NSText.cut(_:))),
-        ("c", #selector(NSText.copy(_:))), ("v", #selector(NSText.paste(_:)))
+        ("c", #selector(NSText.copy(_:))), ("v", #selector(NSText.paste(_:))),
     ] {
         let item = try #require(edit.items.first { $0.keyEquivalent == key })
         #expect(item.action == selector)
@@ -132,8 +133,10 @@ import Testing
         NSHostingView(rootView: TimerView(session: session, clock: clock)).fittingSize
     }
     #expect(overlaySize() == TimerView.size)
-    for action in [Stopwatch.Action.choose, .chooseBreak, .setBreakMinutes(30),
-                   .setBreakMinutes(60), .takeBreak, .start, .choose, .pause] {
+    for action in [
+        Stopwatch.Action.choose, .chooseBreak, .setBreakMinutes(30),
+        .setBreakMinutes(60), .takeBreak, .start, .choose, .pause,
+    ] {
         session.perform(action)
         let expected = action == .takeBreak ? TimerView.breakSize : TimerView.size
         #expect(overlaySize() == expected)

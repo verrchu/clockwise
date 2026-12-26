@@ -44,7 +44,7 @@ struct TimerPress {
             }
             if TimerShape.contains(windowPoint: point, in: frame.size) {
                 press = (point, timer, action)
-                if case let .perform(.setBreakMinutes(minutes)) = action {
+                if case .perform(.setBreakMinutes(let minutes)) = action {
                     return adjustBreak(minutes)
                 }
             }
@@ -78,8 +78,11 @@ struct TimerPress {
             }
             defer { self = TimerPress() }
             guard !dragging, !event.modifierFlags.contains(.control), timer == original, let action,
-                  action == TimerShape.action(at: point, in: frame.size, for: timer,
-                                              editing: editing) else {
+                action
+                    == TimerShape.action(
+                        at: point, in: frame.size, for: timer,
+                        editing: editing)
+            else {
                 return .consume
             }
             return action

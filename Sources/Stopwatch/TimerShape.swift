@@ -22,22 +22,26 @@ enum TimerShape {
     private static let headerLeft = margin + headerInset + clockWidth + 1 + 2 * headerSpacing
     private static let headerRight = TimerView.size.width - margin - headerInset
     private static let headerCenter = 1 + headerHeight / 2
-    static let createButton = CGRect(x: headerLeft, y: headerCenter - 18,
-                                     width: headerRight - headerLeft, height: 36)
+    static let createButton = CGRect(
+        x: headerLeft, y: headerCenter - 18,
+        width: headerRight - headerLeft, height: 36)
     static let editorHeight: CGFloat = 34
     static let editorSpacing: CGFloat = 7
-    private static let cancelButton = CGRect(x: headerRight - editorHeight,
-                                             y: headerCenter - editorHeight / 2,
-                                             width: editorHeight, height: editorHeight)
+    private static let cancelButton = CGRect(
+        x: headerRight - editorHeight,
+        y: headerCenter - editorHeight / 2,
+        width: editorHeight, height: editorHeight)
     private static let startButton = cancelButton.offsetBy(dx: -editorHeight - editorSpacing, dy: 0)
-    static let nameField = CGRect(x: headerLeft, y: startButton.minY,
-                                  width: startButton.minX - editorSpacing - headerLeft,
-                                  height: editorHeight)
+    static let nameField = CGRect(
+        x: headerLeft, y: startButton.minY,
+        width: startButton.minX - editorSpacing - headerLeft,
+        height: editorHeight)
 
     /// The keyboard panel sits over the field in AppKit’s bottom-left coordinates.
     static func nameFieldFrame(in size: CGSize) -> CGRect {
-        CGRect(x: nameField.minX, y: size.height - nameField.maxY,
-               width: nameField.width, height: nameField.height)
+        CGRect(
+            x: nameField.minX, y: size.height - nameField.maxY,
+            width: nameField.width, height: nameField.height)
     }
 
     /// Only the visible controls perform actions. The rest of the glass is for dragging.
@@ -76,7 +80,9 @@ enum TimerShape {
             width: choiceSize.width, height: choiceSize.height
         )
         if contains(point, inCapsule: left) { return .perform(.chooseBreak) }
-        if contains(point, inCapsule: left.offsetBy(dx: columnWidth, dy: 0)) { return .perform(.pause) }
+        if contains(point, inCapsule: left.offsetBy(dx: columnWidth, dy: 0)) {
+            return .perform(.pause)
+        }
         return nil
     }
 
