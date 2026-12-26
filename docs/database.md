@@ -1,11 +1,12 @@
 # Stopwatch database
 
-Stopwatch keeps its [local data](../README.md#saved-tasks) in two SQLite tables. A task may
-have no sessions yet. Every work period and every break belongs to exactly one task.
+Stopwatch stores [local data](../README.md#saved-tasks) in `tracking.sqlite`. Each task can
+have any number of sessions. Every work period and every break belongs to exactly one task.
+GRDB maintains an independent table of completed migrations.
 
 ```mermaid
 ---
-title: SQLite header · PRAGMA user_version = 1
+title: Stopwatch · tracking.sqlite
 ---
 erDiagram
     direction LR
@@ -25,13 +26,27 @@ erDiagram
         INTEGER elapsed_seconds
         INTEGER planned_seconds "Break only"
     }
+    grdb_migrations {
+        TEXT identifier PK "v001"
+    }
 ```
 
-**PK** marks a primary key, **FK** a foreign key and **UK** a unique field. Stopwatch uses
-two values in the SQLite file header. `PRAGMA application_id` identifies Stopwatch (`0x53545743`).
-`PRAGMA user_version` holds the last applied migration number, currently **1**.
+**PK** marks a primary key, **FK** a foreign key and **UK** a unique field. The SQLite header’s
+`application_id` identifies Stopwatch (`0x53545743`). GRDB’s [DatabaseMigrator][migrator] records
+each applied migration in `grdb_migrations`. The first identifier is `v001`.
+
+The first GRDB launch starts empty. If you have data from [the earlier release][earlier],
+`stopwatch.sqlite` stays in the same folder, separate from the new database. Its migration
+history used `PRAGMA user_version`. Stopwatch leaves that file alone.
+
+[migrator]: https://github.com/groue/GRDB.swift/blob/v7.12.1/GRDB/Migration/DatabaseMigrator.swift
+[earlier]: ../CHANGELOG.md#saved-tasks-and-sessions
 
 ## How a session is saved
+
+A single GRDB `DatabaseQueue` serializes access. Saves currently wait for the database
+before publishing changes. See [the concurrency study](../research/grdb-concurrency.md)
+for the planned move to asynchronous access.
 
 The [initial schema](../Sources/Stopwatch/Migrations/v001.sql) uses strict tables. SQLite assigns
 IDs on insert. The task list follows `creation_order`. The app checks names for duplicates
@@ -55,26 +70,38 @@ The next Play inserts a fresh row. Reopening again leaves the closed row unchang
 ## Add a migration
 
 1. Add the next numbered UTF-8 SQL file under [Migrations](../Sources/Stopwatch/Migrations/),
-   such as `v002.sql`. Keep released migrations unchanged. Leave transaction control and
-   `user_version` to the migration runner.
-2. Append `String(decoding: PackageResources.v002_sql, as: UTF8.self)` to
-   [`Migrations.scripts`](../Sources/Stopwatch/SessionStore.swift). The first entry is version 1.
-   Swift Package Manager embeds the SQL in the executable via [`Package.swift`](../Package.swift).
-   Installed copies need no checkout or separate migration files.
-3. Update this diagram, the queries and the [schema tests](../Tests/StopwatchTests/StorageTests.swift).
+   such as `v002.sql`. Keep released migrations and their identifiers unchanged. GRDB manages
+   each script’s transaction and migration record.
+2. Register it after the last step in [`Migrations.migrator`](../Sources/Stopwatch/SessionStore.swift).
+   Swift Package Manager [embeds](../Package.swift) the SQL in the app. For example, adding
+   `v002.sql` needs the following registration.
+
+   ```swift
+   migrator.registerMigration("v002") { db in
+       try db.execute(sql: String(decoding: PackageResources.v002_sql, as: UTF8.self))
+   }
+   ```
+
+3. Update the diagram, queries and [schema tests](../Tests/StopwatchTests/StorageTests.swift).
    Verify fresh creation, an upgrade preserving saved sessions, a second launch and rollback
    on failure with `swift test`. Use disposable data to check the packaged app away from the
    source tree.
 
-On open, Stopwatch locks its data directory and checks the file identity and version. It applies
-pending scripts in order, updating the header after each one. The scripts, version updates,
-validation and recovery all commit together. Failure rolls back the transaction.
+## Startup and recovery
 
-On first launch, Stopwatch builds the database in a temporary directory alongside its destination.
-Only after validation and commit does it move the file into place in one atomic operation. If
-another file has appeared there, it stays intact. A failed first migration can be retried on
-the next launch. An existing empty, unknown or newer database stops launch without replacement.
+Stopwatch locks its data directory before opening a file. On first launch it builds the
+database in a temporary directory alongside its destination. It validates the result and
+closes the connection before moving the file into place in one atomic operation. If another
+file appears at the destination, the original stays intact. If setup fails, launch again
+after resolving the error.
 
-Stopwatch rejects symbolic links and files with multiple hard links before recovery. This keeps
-another directory from providing a second path to a live session. Before writing, the running
+For an existing file, Stopwatch checks its identity and requires a complete sequence of
+known migration identifiers from the beginning. An empty file, an unknown identifier or a
+gap in the sequence stops launch before migration or recovery. GRDB applies each remaining
+step in order. If a step fails, GRDB rolls back that step and its identifier. Earlier
+successful steps remain committed. The next launch retries from the failed step.
+
+After migration, a single transaction checks integrity and foreign keys, validates the
+saved readings and closes any interrupted interval at the last save. Stopwatch rejects
+symbolic links and files with multiple hard links before recovery. Before writing, the running
 copy checks that its path still points to the original file.
