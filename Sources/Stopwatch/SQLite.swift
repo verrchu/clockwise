@@ -3,7 +3,7 @@ import Foundation
 import SQLite3
 
 enum StorageError: Error {
-    case inUse, newerVersion, damaged, unavailable
+    case inUse, linked, newerVersion, damaged, unavailable
 
     init(_ result: Int32) {
         switch result {

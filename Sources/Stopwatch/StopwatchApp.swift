@@ -45,6 +45,9 @@ final class StopwatchApp: NSObject, NSApplicationDelegate {
         alert.informativeText = switch error {
         case .inUse:
             "Another copy is using the database. Quit that copy before opening this one."
+        case .linked:
+            "The database has multiple hard links. Quit any other copy of Stopwatch, then " +
+            "use an independent copy of the database in Application Support."
         case .newerVersion:
             "This database needs a newer version of Stopwatch. Update the app to open your tasks."
         case .damaged:

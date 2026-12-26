@@ -171,3 +171,85 @@ func damagedFilesAreNeverReplaced(_ bytes: Data) throws {
     }
     #expect(try db.query("SELECT id FROM sessions WHERE ended_at IS NULL") { $0.integer(0) } == [1])
 }
+
+@Test func aFailedOrAbandonedFirstLaunchLeavesNoFileAndCanRetry() throws {
+    let folder = TestFolder()
+    defer { folder.remove() }
+    let files = FileManager.default
+    do {
+        let abandoned = try SessionStore(directory: folder.directory)
+        withExtendedLifetime(abandoned) {}
+    }
+    #expect(try files.contentsOfDirectory(atPath: folder.directory.path).isEmpty)
+    let broken = Migrations.scripts + ["SELECT * FROM missing_table;"]
+    #expect(throws: StorageError.damaged) {
+        _ = try SessionStore(directory: folder.directory).restore(migrations: broken)
+    }
+    #expect(try files.contentsOfDirectory(atPath: folder.directory.path).isEmpty)
+    let store = try SessionStore(directory: folder.directory)
+    let saved = try store.restore()
+    #expect(saved.names.isEmpty)
+    try store.addTask("Planning")
+    #expect(try files.contentsOfDirectory(atPath: folder.directory.path) == ["stopwatch.sqlite"])
+}
+
+@MainActor
+@Test func aHardLinkCannotRecoverAnotherOwnersRunningSession() throws {
+    let source = TestFolder()
+    let alias = TestFolder()
+    defer {
+        source.remove()
+        alias.remove()
+    }
+    let session = try TimerSession(directory: source.directory)
+    let start = ContinuousClock.now
+    #expect(session.addTask("Writing", at: start))
+    session.checkpoint(at: start + .seconds(5))
+    try FileManager.default.createDirectory(at: alias.directory, withIntermediateDirectories: false)
+    try FileManager.default.linkItem(at: source.file, to: alias.file)
+    #expect(throws: StorageError.linked) {
+        _ = try TimerSession(directory: alias.directory)
+    }
+    session.checkpoint(at: start + .seconds(8))
+    let db = try source.database()
+    #expect(try db.query("SELECT elapsed_seconds FROM sessions WHERE ended_at IS NULL") {
+        $0.integer(0)
+    } == [8])
+    #expect(session.finish(at: start + .seconds(10)))
+    #expect(try db.query("SELECT elapsed_seconds FROM sessions WHERE ended_at IS NOT NULL") {
+        $0.integer(0)
+    } == [10])
+}
+
+@Test func firstLaunchCannotOverwriteAFileThatAppearsDuringMigration() throws {
+    let folder = TestFolder()
+    defer { folder.remove() }
+    let store = try SessionStore(directory: folder.directory)
+    // A second file appears at the destination after the initial absence check.
+    let parent = try #require(realpath(folder.directory.path, nil))
+    defer { free(parent) }
+    let destination = String(cString: parent).replacingOccurrences(of: "'", with: "''")
+    let competingFile = """
+        ATTACH DATABASE '\(destination)/stopwatch.sqlite' AS other;
+        CREATE TABLE other.original(value INTEGER);
+        INSERT INTO other.original VALUES (42);
+        """
+    #expect(throws: StorageError.unavailable) {
+        _ = try store.restore(migrations: Migrations.scripts + [competingFile])
+    }
+    #expect(try folder.database().query("SELECT value FROM original") { $0.integer(0) } == [42])
+    let files = try FileManager.default.contentsOfDirectory(atPath: folder.directory.path)
+    #expect(files == ["stopwatch.sqlite"])
+}
+
+@MainActor
+@Test func aRunningOwnerRefusesAReplacementAtTheSamePath() throws {
+    let folder = TestFolder()
+    defer { folder.remove() }
+    let session = try TimerSession(directory: folder.directory)
+    #expect(session.addTask("Writing"))
+    let replacement = Data("preserve this file".utf8)
+    try replacement.write(to: folder.file, options: .atomic)
+    #expect(!session.finish())
+    #expect(try Data(contentsOf: folder.file) == replacement)
+}

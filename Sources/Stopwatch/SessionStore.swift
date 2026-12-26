@@ -34,9 +34,9 @@ final class SessionStore {
         var lastSession: Duration = .zero
     }
 
-    private let database: SQLite
+    private let file: URL
     private let lock: FileHandle
-    private let creating: Bool
+    private var owner: (db: SQLite, info: stat)?
 
     init(directory: URL) throws {
         let files = FileManager.default
@@ -50,12 +50,59 @@ final class SessionStore {
             throw errno == EWOULDBLOCK ? StorageError.inUse : StorageError.unavailable
         }
         lock = FileHandle(fileDescriptor: descriptor, closeOnDealloc: true)
-        let file = directory.appending(component: "stopwatch.sqlite")
-        creating = !files.fileExists(atPath: file.path)
-        database = try SQLite(file: file, create: creating)
+        file = directory.appending(component: "stopwatch.sqlite")
     }
 
     func restore(migrations: [String] = Migrations.scripts) throws -> Saved {
+        let fresh = try fileInfo() == nil ? try create(migrations: migrations) : nil
+        // A hard link in another directory bypasses the directory lock and gives the same
+        // database two journal paths. Reject it before opening SQLite or recovering a row.
+        guard let info = try fileInfo() else { throw StorageError.unavailable }
+        guard info.st_nlink == 1 else { throw StorageError.linked }
+        let connection = try SQLite(file: file)
+        let saved = try fresh ?? Self.load(connection, creating: false, migrations: migrations)
+        owner = (connection, info)
+        return saved
+    }
+
+    private func fileInfo() throws -> stat? {
+        var info = stat()
+        if lstat(file.path, &info) != 0 {
+            guard errno == ENOENT else { throw StorageError.unavailable }
+            return nil
+        }
+        guard info.st_mode & S_IFMT == S_IFREG else { throw StorageError.unavailable }
+        return info
+    }
+
+    private func connection() throws -> SQLite {
+        guard let owner, let info = try fileInfo(),
+              info.st_dev == owner.info.st_dev, info.st_ino == owner.info.st_ino
+        else { throw StorageError.unavailable }
+        // Adding or removing a hard link can invalidate an open macOS SQLite connection.
+        // Only the original owner may reconnect, using the same file and journal path.
+        if info.st_nlink == owner.info.st_nlink { return owner.db }
+        let reopened = try SQLite(file: file)
+        self.owner = (reopened, info)
+        return reopened
+    }
+
+    private func create(migrations: [String]) throws -> Saved {
+        // Keep a failed or interrupted first migration away from the real database path.
+        // Stage its journal alongside it and close the connection before the atomic rename.
+        let staging = file.deletingLastPathComponent()
+            .appending(component: ".initial-\(UUID().uuidString)", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: staging, withIntermediateDirectories: false)
+        defer { try? FileManager.default.removeItem(at: staging) }
+        let temporary = staging.appending(component: file.lastPathComponent)
+        let saved = try Self.load(SQLite(file: temporary, create: true),
+                                  creating: true, migrations: migrations)
+        guard renamex_np(temporary.path, file.path, UInt32(RENAME_EXCL)) == 0
+        else { throw StorageError.unavailable }
+        return saved
+    }
+
+    private static func load(_ database: SQLite, creating: Bool, migrations: [String]) throws -> Saved {
         try database.transaction {
             try Migrations.apply(migrations, to: database, creating: creating)
             guard try database.query("PRAGMA quick_check(1)", read: { try $0.text(0) }) == ["ok"],
@@ -85,12 +132,12 @@ final class SessionStore {
                 saved.selected = name
                 saved.lastSession = .seconds(seconds)
             }
-            try recover()
+            try recover(database)
             return saved
         }
     }
 
-    private func recover() throws {
+    private static func recover(_ database: SQLite) throws {
         // Only the latest row can still be open. Its saved duration already counts in full.
         // Require the unique index before trusting the database to enforce that invariant.
         let open = try database.query("""
@@ -103,17 +150,19 @@ final class SessionStore {
     }
 
     func addTask(_ name: String) throws {
-        try database.write("""
-            INSERT INTO tasks(name, creation_order)
-            SELECT ?, COALESCE(MAX(creation_order), -1) + 1 FROM tasks
-            """, [.text(name)])
+        try connection().addTask(name)
+    }
+
+    func save(_ timer: Stopwatch, at now: ContinuousClock.Instant, date: Date, ending: Bool) throws {
+        try connection().save(timer, at: now, date: date, ending: ending)
     }
 
     func transition(from previous: Stopwatch, to next: Stopwatch, task: String,
                     creatingTask: Bool, at now: ContinuousClock.Instant, date: Date) throws {
+        let database = try connection()
         try database.transaction {
-            if creatingTask { try addTask(task) }
-            try save(previous, at: now, date: date, ending: true)
+            if creatingTask { try database.addTask(task) }
+            try database.save(previous, at: now, date: date, ending: true)
             guard next.isRunning || next.breakStart != nil else { return }
             let planned = next.plannedBreakDuration.map { SQLite.Value.integer($0.components.seconds) }
             let timestamp = SQLite.Value.real(date.timeIntervalSince1970)
@@ -123,6 +172,15 @@ final class SessionStore {
                 """, [.text(next.isRunning ? "work" : "break"), timestamp, timestamp,
                       planned ?? .null, .text(task)])
         }
+    }
+}
+
+private extension SQLite {
+    func addTask(_ name: String) throws {
+        try write("""
+            INSERT INTO tasks(name, creation_order)
+            SELECT ?, COALESCE(MAX(creation_order), -1) + 1 FROM tasks
+            """, [.text(name)])
     }
 
     func save(_ timer: Stopwatch, at now: ContinuousClock.Instant, date: Date, ending: Bool) throws {
@@ -135,7 +193,7 @@ final class SessionStore {
         // Checkpoint the displayed whole seconds. A normal stop rounds the original interval once.
         let seconds = ending ? elapsed.roundedSeconds : elapsed.components.seconds
         let timestamp = SQLite.Value.real(date.timeIntervalSince1970)
-        try database.write("""
+        try write("""
             UPDATE sessions SET elapsed_seconds = ?, last_saved_at = ?, ended_at = ?
             WHERE ended_at IS NULL
             """, [.integer(seconds), timestamp, ending ? timestamp : .null])
