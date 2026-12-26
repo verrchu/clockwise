@@ -7,7 +7,8 @@ These mockups and notes describe the original task switcher from 25 December 202
 **Untitled** shortcut with a name field. On 26 December, [issue #90][list] separated task
 creation from playback in the menu and made Pause immediate there. [Issue #75][picker]
 added a duration slider before the cup starts a break. [Issue #98][progress] replaced
-the small break bubble with Elapsed, Allotted and a blue fill. See the
+the small break bubble with Elapsed, Allotted and a blue fill. [Issue #74][saved] added
+[local storage and paused recovery](../README.md#saved-tasks). See the
 [current task controls][controls], [break controls][breaks] and [local time display][time].
 
 In the [chosen design][readings], **Session** measures the latest stretch of work on the
@@ -67,6 +68,7 @@ The [Klokki Slim study](klokki-slim.md) and [Mac timer comparison](macos-timer-c
 informed the menu design. The [app history](../CHANGELOG.md#task-switching) shows the result.
 
 [issue]: https://github.com/verrchu/stopwatch/issues/69
+[saved]: https://github.com/verrchu/stopwatch/issues/74
 [build]: https://github.com/verrchu/stopwatch/issues/71
 [clock]: https://github.com/verrchu/stopwatch/issues/84
 [first]: ../CHANGELOG.md#create-task-on-the-timer

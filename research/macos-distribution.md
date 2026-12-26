@@ -47,7 +47,8 @@ can block a downloaded copy. Uploading it to GitHub wouldn’t change that.
    copy and open the app with default security settings before publishing the release.
 
 For updates, download the next release, unzip it, quit Stopwatch, replace the app and reopen it.
-Quitting clears all timer readings. There’s no automatic updater.
+There’s no automatic updater. The 24 December build cleared readings on quit. Since
+26 December 2026, Stopwatch [saves tasks and sessions locally](../README.md#saved-tasks).
 
 [release]: https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases
 [artifacts]: https://docs.github.com/en/actions/how-tos/manage-workflow-runs/download-workflow-artifacts
