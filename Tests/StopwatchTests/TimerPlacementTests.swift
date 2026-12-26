@@ -74,3 +74,27 @@ func keepsPanelInViewWithMinimalMovement(origin: NSPoint, expected: NSPoint) {
         }
     }
 }
+
+@Test func theCupExpandsToTheLeftAndOnlyClampsTheDisplayThatNeedsRoom() {
+    let work = TimerView.size
+    let rest = TimerView.breakSize
+    #expect(rest == CGSize(width: 576, height: 140))
+    var left = TimerPlacement(visibleFrame: visible)
+    let other = TimerPlacement(visibleFrame: visible.offsetBy(dx: 1200, dy: -318))
+    let original = CGPoint(x: visible.minX + 13, y: visible.minY)
+    left.move(to: CGRect(origin: original, size: work))
+
+    let rightFrame = CGRect(origin: other.origin(for: work), size: work)
+    let expanded = CGRect(origin: other.origin(for: rest), size: rest)
+    #expect(expanded.maxX == rightFrame.maxX)
+    #expect(expanded.minY == rightFrame.minY)
+    #expect(expanded.minX == rightFrame.minX - 92)
+    #expect(left.origin(for: rest) == visible.origin)
+    #expect(left.origin(for: work) == original)
+
+    // An intentional drag during the break sets a new right inset for this display only.
+    let moved = CGRect(origin: CGPoint(x: -920, y: 180), size: rest)
+    left.move(to: moved)
+    #expect(left.origin(for: work) == CGPoint(x: moved.minX + 92, y: moved.minY))
+    #expect(other.origin(for: work) == rightFrame.origin)
+}

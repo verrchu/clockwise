@@ -5,11 +5,16 @@ enum TimerShape {
     static let enclosure = RoundedRectangle(cornerRadius: 48, style: .continuous)
     static let headerHeight: CGFloat = 50
     static let margin: CGFloat = 7
+    static let cupWidth: CGFloat = 92
     static let capsule = CGSize(width: 470, height: 82)
     static let columnWidth: CGFloat = 198
     static let symbolSize: CGFloat = 41
     static let choiceSize = CGSize(width: 186, height: 68)
     static let inset = (TimerView.size.width - symbolSize - 2 * columnWidth) / 2
+    static let playInCapsule = CGRect(
+        x: inset - margin, y: (capsule.height - symbolSize) / 2,
+        width: symbolSize, height: symbolSize
+    )
 
     static let headerInset: CGFloat = 26
     static let clockWidth: CGFloat = 87
@@ -39,7 +44,9 @@ enum TimerShape {
     static func action(
         at windowPoint: CGPoint, in size: CGSize, for timer: Stopwatch, editing: Bool
     ) -> TimerPress.Action? {
-        let point = viewPoint(windowPoint, in: size)
+        // The break cup grows to the left of the controls. Their right inset stays fixed.
+        var point = viewPoint(windowPoint, in: size)
+        point.x -= size.width - TimerView.size.width
         if timer == .ready {
             if !editing {
                 return contains(point, inCapsule: createButton) ? .edit(.create) : nil
@@ -49,8 +56,10 @@ enum TimerShape {
             if contains(point, inCapsule: cancelButton) { return .edit(.cancel) }
             return nil
         }
-        let midY = TimerView.size.height - margin - capsule.height / 2
-        let symbol = CGRect(x: inset, y: midY - symbolSize / 2, width: symbolSize, height: symbolSize)
+        let symbol = playInCapsule.offsetBy(
+            dx: margin, dy: TimerView.size.height - margin - capsule.height
+        )
+        let midY = symbol.midY
         if contains(point, inCapsule: symbol) { return .perform(timer.primaryAction ?? .back) }
         guard timer.isChoosing else { return nil }
         if timer.breakMinutes != nil {

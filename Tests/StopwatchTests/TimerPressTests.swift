@@ -3,6 +3,7 @@ import Testing
 @testable import Stopwatch
 
 private let bounds = NSRect(origin: .zero, size: TimerView.size)
+private let breakBounds = NSRect(origin: .zero, size: TimerView.breakSize)
 
 private func mouse(
     _ type: NSEvent.EventType, _ x: CGFloat, _ y: CGFloat = 40,
@@ -18,11 +19,13 @@ private func click(
     _ x: CGFloat, _ y: CGFloat, timer: Stopwatch, editing: Bool = false
 ) throws -> TimerPress.Action {
     var press = TimerPress()
-    let down = try mouse(.leftMouseDown, x, y)
-    let up = try mouse(.leftMouseUp, x, y)
-    #expect(press.handle(down, in: bounds, for: timer, editing: editing) == .consume)
-    let result = press.handle(up, in: bounds, for: timer, editing: editing)
-    #expect(press.handle(up, in: bounds, for: timer, editing: editing) == .consume)
+    let frame = timer.breakStart == nil ? bounds : breakBounds
+    let localX = x + frame.width - bounds.width
+    let down = try mouse(.leftMouseDown, localX, y)
+    let up = try mouse(.leftMouseUp, localX, y)
+    #expect(press.handle(down, in: frame, for: timer, editing: editing) == .consume)
+    let result = press.handle(up, in: frame, for: timer, editing: editing)
+    #expect(press.handle(up, in: frame, for: timer, editing: editing) == .consume)
     return result
 }
 
@@ -205,17 +208,21 @@ func halfPointDragsSurviveWindowRounding(step: CGFloat, alongEdge: Bool) throws 
     #expect(press.handle(up, in: bounds, for: .ready) == .consume)
 }
 
-@Test func draggingOrContextClickingBreakReadingsDoesNotStartANewSession() throws {
+@Test(arguments: [CGFloat(44), 91, 136, 248, 542])
+func draggingTheCupPlayOrBreakReadingsDoesNotStartANewSession(x: CGFloat) throws {
     var press = TimerPress()
-    let down = try mouse(.leftMouseDown, 156, 39)
-    let drag = try mouse(.leftMouseDragged, 180, 44)
-    let up = try mouse(.leftMouseUp, 156, 39)
-    let moved = bounds.offsetBy(dx: 24, dy: 5)
-    #expect(press.handle(down, in: bounds, for: onBreak) == .consume)
-    #expect(press.handle(drag, in: bounds, for: onBreak) == .drag(moved))
+    let down = try mouse(.leftMouseDown, x, 48)
+    let drag = try mouse(.leftMouseDragged, x + 24, 53)
+    let up = try mouse(.leftMouseUp, x, 48)
+    let moved = breakBounds.offsetBy(dx: 24, dy: 5)
+    #expect(press.handle(down, in: breakBounds, for: onBreak) == .consume)
+    let click = press.handle(up, in: breakBounds, for: onBreak)
+    #expect(click == (x == 136 ? .perform(.start) : .consume))
+    #expect(press.handle(down, in: breakBounds, for: onBreak) == .consume)
+    #expect(press.handle(drag, in: breakBounds, for: onBreak) == .drag(moved))
     #expect(press.handle(up, in: moved, for: onBreak) == .consume)
-    let right = try mouse(.rightMouseDown, 156, 39)
-    let control = try mouse(.leftMouseDown, 156, 39, flags: .control)
+    let right = try mouse(.rightMouseDown, x, 48)
+    let control = try mouse(.leftMouseDown, x, 48, flags: .control)
     #expect(press.handle(right, in: moved, for: onBreak) == .forward)
     #expect(press.handle(control, in: moved, for: onBreak) == .forward)
     #expect(press.handle(up, in: moved, for: onBreak) == .forward)
@@ -343,7 +350,7 @@ func onePixelInsideAndOutsideEachButton(scale: CGFloat) throws {
 @Test(arguments: [56, 142, 320, 420])
 func clockTaskNameAndHeaderDragWithoutChangingTheTimer(x: Int) throws {
     for timer in [Stopwatch.ready, running, choosing, picking, stopped, onBreak] {
-        let size = TimerView.size
+        let size = timer.breakStart == nil ? TimerView.size : TimerView.breakSize
         let frame = CGRect(origin: CGPoint(x: -600, y: 30), size: size)
         let y = size.height - 26
         let down = try mouse(.leftMouseDown, CGFloat(x), y)
