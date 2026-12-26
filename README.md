@@ -12,7 +12,7 @@ to stop without tracking time away.
 
 ![Writing has a 3-minute session and 13 minutes of work. Reading has 5 minutes.][tasks]
 
-[See the current app](CHANGELOG.md#saved-tasks-and-sessions) or
+[See the current app](CHANGELOG.md#local-storage-with-grdb) or
 [browse the full history](CHANGELOG.md) to compare layouts, controls and behavior over time.
 
 [tasks]: docs/changelog/issue-74-before-quit.png
@@ -37,9 +37,13 @@ repository root, run
 ./install.sh
 ```
 
-This builds Stopwatch and installs it at `~/Applications/Stopwatch.app` on this Mac. The script
-creates your Applications folder if needed and requires no administrator access. It never opens
-or quits Stopwatch.
+The first build needs internet access to download [GRDB](https://github.com/groue/GRDB.swift)
+through Swift Package Manager. The installed app uses the SQLite library included with macOS
+and works offline.
+
+The script builds Stopwatch and installs it at `~/Applications/Stopwatch.app` on this Mac.
+It creates your Applications folder if needed, requires no administrator access and never
+opens or quits Stopwatch.
 
 In Finder, choose **Go → Home** and open **Applications**. Look for **Stopwatch**, with a
 mint beam crossing two rings on a dark blue square. Double-click it to open the timer.
@@ -54,6 +58,10 @@ from Finder to the Dock, the shortcut uses the same icon as Finder.
 running, the script stops. Choose **Quit** in the Stopwatch menu, rerun `./install.sh`
 and reopen Stopwatch in Finder. The same command updates a copy you previously put in your
 Applications folder by hand.
+
+**Updating from the first SQLite version?** Your first launch with GRDB starts with an empty
+task list. Stopwatch leaves the old `stopwatch.sqlite` file in place. It saves new work in
+[`tracking.sqlite`](#saved-tasks). The old tasks and readings stay separate.
 
 **Updating from a version that kept tasks in memory?** Write down any readings you need
 before quitting that version. It clears them on quit, so the new version starts empty.
@@ -105,7 +113,7 @@ If you’ve created tasks but never started one, the list returns with no task s
 ![Writing paused with a 3-minute Session and 13-minute total. Reading still has 5 minutes.][restored]
 
 Stopwatch keeps its SQLite database at
-`~/Library/Application Support/com.github.verrchu.stopwatch/stopwatch.sqlite`.
+`~/Library/Application Support/com.github.verrchu.stopwatch/tracking.sqlite`.
 The installed app and development builds use the same file. Only one copy can use it at a time.
 
 - If Stopwatch can’t open the file, it explains why and quits without replacing it. Close any
@@ -246,9 +254,10 @@ for this Mac. Double-click it in Finder or use `./run.sh` to build and open it. 
 again leaves an open timer intact. Quit first to try a changed build. Neither development script
 updates your installed copy.
 
-See the [database diagram and migration guide](docs/database.md). Swift Package Manager embeds
-the SQL scripts in the app. Storage tests use temporary directories. For manual checks with
-sample data, isolate the test app’s home directory from your own.
+See the [database diagram and migration guide](docs/database.md). [Package.resolved](Package.resolved)
+pins the GRDB revision. Swift Package Manager embeds the SQL scripts in the app, and GRDB
+records the completed migrations in the database. Storage tests use temporary directories.
+For manual checks with sample data, isolate the test app’s home directory from your own.
 
 Run `./Tests/install.sh` to check the app icon, installation and updates in a temporary home
 folder without launching Stopwatch. Run `swift test` to check task creation from the timer
@@ -276,9 +285,12 @@ reports into GitHub issues, reviewed pull requests and merged changes. See the
 
 ## License
 
-The [Zero-Clause BSD license (0BSD)](LICENSE) lets you use, copy, modify and distribute
-Stopwatch for any purpose, including commercial use. You don’t have to give credit, publish
-your changes or use the same license for your own work.
+The [Zero-Clause BSD license (0BSD)](LICENSE) covers Stopwatch’s own code. You may use,
+copy, modify and distribute it for any purpose, including commercial use, without giving
+credit, publishing your changes or using the same license for your own work.
+
+GRDB has its own [MIT license](Resources/GRDB-LICENSE.txt). The app bundle includes this
+notice in `Contents/Resources/GRDB-LICENSE.txt`. Keep it with redistributed copies.
 
 This project was generated using AI under human direction. It is provided as is, without any
 warranty or commitment to maintenance, support or continued development.

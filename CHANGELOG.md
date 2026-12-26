@@ -32,9 +32,37 @@
 | [Break duration][picker] | [Show break progress (#98)][i98] | [Break progress][progress] |
 | [Break progress][progress] | [Lighten the menu (#82)][i82] | [Menu glass][glass82] |
 | [Menu glass][glass82] | [Signal a break (#100)][i100] | [Steaming cup][cup100] |
-| [Steaming cup][cup100] | [Save tasks locally (#74)][i74] | **[Saved tasks][saved74] (current)** |
+| [Steaming cup][cup100] | [Save tasks locally (#74)][i74] | [Saved tasks][saved74] |
+| [Saved tasks][saved74] | [Adopt GRDB (#107)][i107] | **[GRDB storage][grdb107] (current)** |
 
 ## 26 December 2026
+
+### Local storage with GRDB
+
+[Issue #107][i107] moves the [previous version’s][saved74] task and session tracking to GRDB.
+The first launch starts with an empty task list. The old `stopwatch.sqlite` remains untouched.
+New work goes into `tracking.sqlite` in the same Application Support folder. Subsequent
+launches restore the new list and readings. [Source at `08afe1f`][s107]
+
+The layout and controls are unchanged. This example from [the previous release][saved74]
+shows the paused state after reopening a saved task.
+
+![Writing paused with a three-minute session, a 13-minute total and Reading in the list][c74after]
+
+- **Launch** — A dark glass timer floats on every display across Spaces. Drag each one
+  independently. The header shows the selected task beside a 24-hour clock. With no tracked
+  task, the readings show `--:--:--` and **Play** is disabled.
+- **Start and switch** — **Create Task** in the timer starts a named task. The menu bar
+  list creates idle tasks and shows their totals. **Play** starts a fresh session and pauses
+  the previous task. Session and Task total tick together in `HH:MM:SS`.
+- **Pause and break** — **Pause** in the list stops work immediately. On the timer it opens
+  a choice while work continues. Choose **Pause**, return with **Back** or choose **Break**,
+  set 5 to 60 minutes in five-minute steps and click the cup. A large cup and blue fill mark
+  the break. Elapsed keeps counting past Allotted until **Play** or a task switch.
+- **Save and reopen** — Stopwatch saves locally each second, on transitions and on quit.
+  The last tracked task reopens paused at its last saved work session and total. Breaks and
+  time while closed add no work. If only idle tasks exist, the list returns with no selection.
+  A save failure offers **Retry** or **Quit Without Saving**.
 
 ### Saved tasks and sessions
 
@@ -915,6 +943,7 @@ button to start, stop and resume. There was no app to run yet.
 [progress]: #elapsed-and-allotted-break-time
 [glass82]: #lighter-glass-in-the-task-menu
 [cup100]: #steaming-cup-during-breaks
+[grdb107]: #local-storage-with-grdb
 [saved74]: #saved-tasks-and-sessions
 [study]: research/volume-bubble.md#comparing-c-in-light-mode
 [c74before]: docs/changelog/issue-74-before-quit.png
@@ -954,6 +983,7 @@ button to start, stop and resume. There was no app to run yet.
 [shadow-free]: docs/changelog/pr-14-shadow-free.png
 [floating]: docs/changelog/pr-6-floating-timer.png
 [glass]: research/images/native-comparison.png
+[s107]: https://github.com/verrchu/stopwatch/tree/08afe1f97e4723bf8fe9eb4643531b4bf4aac733
 [s100]: https://github.com/verrchu/stopwatch/tree/f76e706eeab83971014eb1da3ec7e432b2bdc3ff
 [s74]: https://github.com/verrchu/stopwatch/tree/0ee979ae7ef46e39ba7b0d5fd2fb2e251473e6ad
 [s82]: https://github.com/verrchu/stopwatch/tree/cec9bf790b225a719494890edf867958fdd71d6e
@@ -990,6 +1020,7 @@ button to start, stop and resume. There was no app to run yet.
 [p17]: https://github.com/verrchu/stopwatch/pull/17
 [p14]: https://github.com/verrchu/stopwatch/pull/14
 [p6]: https://github.com/verrchu/stopwatch/pull/6
+[i107]: https://github.com/verrchu/stopwatch/issues/107
 [i100]: https://github.com/verrchu/stopwatch/issues/100
 [i74]: https://github.com/verrchu/stopwatch/issues/74
 [i82]: https://github.com/verrchu/stopwatch/issues/82
