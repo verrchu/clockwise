@@ -11,7 +11,7 @@ one-click pauses, turn off **Offer breaks on pause** in [Settings](#settings).
 
 ![Writing in progress beside the task list with Show Main Window, Settings and Quit][tasks]
 
-[See the current app](CHANGELOG.md#timeline-zoom) or
+[See the current app](CHANGELOG.md#work-sessions-on-the-timeline) or
 [browse the full history](CHANGELOG.md) to compare layouts, controls and behavior over time.
 
 [tasks]: docs/changelog/issue-139-menu.png
@@ -35,7 +35,7 @@ Stopwatch stays in the Dock and the menu bar while it runs.
 - **Menu bar icon** — Click the single-color rings and beam to
   [create or switch tasks](#start-or-switch-tasks), check totals, show the main window,
   open Settings or quit.
-- **Main window** — The [empty calendar](#calendar) opens at launch by default. Close it
+- **Main window** — The [calendar](#calendar) opens at launch by default. Close it
   with **⌘W** or the red close button and keep tracking with the widget.
 
 Click the running app’s Dock icon, reopen it in Finder or choose **Show Main Window** in
@@ -168,12 +168,25 @@ available display. You can resize it down to 970 × 632 points on a display with
 - Scroll up or down in **Year** to move to the previous or next full year.
 - Click a date in Week, Month or Year to open Day. Click a month name in Year to open Month.
 
-The calendar shows local dates and times only. It leaves out tasks, sessions and breaks
-and never requests access to Apple Calendar.
+**Day** and **Week** show each stretch of work on the local time grid. A mint waveform marks
+the running session as it grows to the white line. A new session gets a small label next to
+the line until there’s room inside the block. Pauses and breaks leave gaps.
 
-![Week with the 27th circled and a white line at 15:27 across Sunday’s column][calendar]
+Click any block to see the full task name, start, end and elapsed time. If several short
+sessions are too close to pick separately, one click lists them in order. The calendar is
+read-only. Use the widget or task list to start, switch or pause work.
 
-[calendar]: docs/changelog/issue-126-calendar-week.png
+Overlapping times share equal-width lanes. A session that crosses midnight appears on both
+days. When clocks spring forward, the skipped hour stays empty. When clocks fall back,
+sessions in the repeated hour can appear side by side. Click either part to see the full
+session and its measured duration.
+
+**Month** and **Year** show dates only. Stopwatch reads work from this Mac and never requests
+access to Apple Calendar. If work history can’t load, choose **Retry** below the header.
+
+![Week with overlapping sessions on Thursday and a live mint block on Sunday][calendar]
+
+[calendar]: docs/changelog/issue-150-timeline-week.png
 
 ## Saved tasks
 
@@ -379,6 +392,8 @@ compact header, timeline spacing, weekday and weekend digits, today’s ring and
 breaks, exact switches and recovery.
 [Calendar history tests](Tests/StopwatchTests/CalendarHistoryTests.swift) check local days,
 bounded queries, visibility, live readings and failed reads.
+[Timeline tests](Tests/StopwatchTests/TimelineBlockTests.swift) check overlapping lanes,
+short sessions at different zoom levels, midnight, clock changes and the live marker.
 
 Tests also cover database upgrades, one-second saves, shutdown and recovery. The
 [background save tests](Tests/StopwatchTests/AsyncStorageTests.swift) hold a real write open
