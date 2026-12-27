@@ -1,0 +1,77 @@
+import SwiftUI
+import Testing
+
+@testable import Stopwatch
+
+private let midnight = Date(timeIntervalSince1970: 0)
+private let utc: Calendar = {
+    var value = Calendar(identifier: .gregorian)
+    value.timeZone = .gmt
+    return value
+}()
+
+private func work(
+    _ id: Int64, task: Int64 = 1, from start: Double, to end: Double?, seconds: Int64? = nil
+) -> WorkSession {
+    WorkSession(
+        id: id, taskID: task, name: "Writing", start: midnight.addingTimeInterval(start),
+        end: end.map(midnight.addingTimeInterval), elapsedSeconds: seconds)
+}
+
+@Test func calendarHistoryIndexesOvernightSessionsAndSharesTaskColors() throws {
+    let before = work(1, from: -300, to: 0, seconds: 300)
+    let during = work(2, task: 2, from: -7, to: 7, seconds: 13)
+    let after = work(3, from: 0, to: 60, seconds: 60)
+    let simultaneous = work(4, task: 10, from: 0, to: 45, seconds: 45)
+    let rows = [simultaneous, after, before, during]
+    let now = midnight.addingTimeInterval(60)
+    let history = CalendarHistory(sessions: rows, calendar: utc, now: now)
+    let previous = midnight.addingTimeInterval(-1)
+    #expect(history.sessions(on: previous) == [before, during])
+    #expect(history.sessions(on: now) == [during, after, simultaneous])
+    #expect(!history.hasLiveSession)
+    #expect(before.taskColor == after.taskColor)
+    #expect(before.taskColor == simultaneous.taskColor)
+    #expect(before.taskColor != during.taskColor)
+    #expect(during.elapsedSeconds(on: previous, calendar: utc, at: now) == 7)
+    #expect(during.elapsedSeconds(on: now, calendar: utc, at: now) == 6)
+    #expect(before.elapsedSeconds(on: now, calendar: utc, at: now) == 0)
+    var western = utc
+    western.timeZone = try #require(TimeZone(identifier: "America/Los_Angeles"))
+    let shifted = CalendarHistory(sessions: rows, calendar: western, now: now)
+    #expect(shifted.sessions(on: previous) == [before, during, after, simultaneous])
+    #expect(during.elapsedSeconds(on: now, calendar: western, at: now) == 13)
+}
+
+@Test func calendarHistoryIndexesLiveWorkAtMidnightOnlyInsideTheRequestedRange() {
+    let live = work(1, from: -300, to: nil)
+    let previous = midnight.addingTimeInterval(-3600)
+    let day = midnight..<midnight.addingTimeInterval(86400)
+    let yesterday = CalendarHistory(
+        sessions: [live], calendar: utc, now: midnight, limitedTo: previous..<midnight)
+    #expect(!yesterday.hasLiveSession)
+    #expect(yesterday.sessions(on: midnight).isEmpty)
+    #expect(yesterday.sessions(on: previous) == [live])
+    let today = CalendarHistory(sessions: [live], calendar: utc, now: midnight, limitedTo: day)
+    #expect(today.hasLiveSession)
+    #expect(today.sessions(on: midnight) == [live])
+    #expect(today.sessions(on: previous).isEmpty)
+    #expect(today.sessions(on: day.upperBound).isEmpty)
+    #expect(
+        live.elapsedSeconds(on: midnight, calendar: utc, at: midnight.addingTimeInterval(3)) == 3)
+    let fresh = work(2, from: 0, to: nil)
+    #expect(CalendarHistory(sessions: [fresh], calendar: utc, now: midnight).hasLiveSession)
+}
+
+@Test func calendarHistoryKeepsMeasuredTimeWhenTheWallClockChanges() {
+    let reversed = work(1, from: 0, to: -100, seconds: 30)
+    #expect(reversed.end == midnight.addingTimeInterval(-100))
+    #expect(reversed.finish(at: midnight) == midnight.addingTimeInterval(30))
+    #expect(reversed.elapsedSeconds(on: midnight, calendar: utc, at: midnight) == 30)
+    var live = work(2, from: 0, to: nil)
+    let since = ContinuousClock.now - .seconds(45)
+    live.liveSince = since
+    let now = midnight.addingTimeInterval(900)
+    let reading = live.elapsedSeconds(at: now)
+    #expect((45...since.duration(to: .now).components.seconds).contains(reading))
+}

@@ -12,12 +12,40 @@ struct WorkSession: Identifiable, Equatable, Sendable {
     // Closed rows use the timer's measured duration. An open row has only a checkpoint,
     // so callers should use the live timer reading until the next transition.
     let elapsedSeconds: Int64?
+    var liveSince: ContinuousClock.Instant?
+
+    // Keep the original timestamps for display. If the clock moved back across the
+    // start, use the measured duration for placement, just as the range query does.
+    func finish(at now: Date) -> Date {
+        guard let end else { return now }
+        return end > start ? end : start.addingTimeInterval(Double(elapsedSeconds ?? 0))
+    }
+
+    func elapsedSeconds(at now: Date) -> Int64 {
+        if let elapsedSeconds { return elapsedSeconds }
+        if let liveSince { return max(0, liveSince.duration(to: .now).components.seconds) }
+        return Int64(max(0, now.timeIntervalSince(start)))
+    }
 
     func interval(on day: Date, calendar: Calendar, at now: Date) -> Range<Date>? {
         guard let bounds = calendar.dateInterval(of: .day, for: day) else { return nil }
         let lower = max(start, bounds.start)
-        let upper = min(end ?? now, bounds.end)
+        let upper = min(finish(at: now), bounds.end)
         return lower < upper ? lower..<upper : nil
+    }
+
+    // Round at the shared boundary so all days add up to the exact saved reading.
+    func elapsedSeconds(on day: Date, calendar: Calendar, at now: Date) -> Int64 {
+        guard let part = interval(on: day, calendar: calendar, at: now) else { return 0 }
+        let total = elapsedSeconds(at: now)
+        let end = finish(at: now)
+        func cumulative(_ boundary: Date) -> Int64 {
+            if boundary <= start { return 0 }
+            if boundary >= end { return total }
+            let fraction = boundary.timeIntervalSince(start) / end.timeIntervalSince(start)
+            return Int64((Double(total) * fraction).rounded())
+        }
+        return cumulative(part.upperBound) - cumulative(part.lowerBound)
     }
 }
 
@@ -27,7 +55,7 @@ extension WorkSession: FetchableRecord {
         taskID = try row.decode(forColumn: "task_id")
         name = try row.decode(forColumn: "name")
         let from: Double = try row.decode(forColumn: "started_at")
-        let to: Double? = try row.decode(forColumn: "finish")
+        let to: Double? = try row.decode(forColumn: "ended_at")
         guard from.isFinite, to?.isFinite != false else { throw StorageError.damaged }
         start = Date(timeIntervalSince1970: from)
         end = to.map(Date.init(timeIntervalSince1970:))

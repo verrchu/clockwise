@@ -25,6 +25,7 @@ import Testing
     let live = try #require(try await session.workHistory(in: period).first)
     #expect(live.name == "Writing" && live.start == morning && live.end == nil)
     #expect(live.elapsedSeconds == nil)
+    #expect(live.liveSince == start)
     #expect(try await session.workHistory(in: morning.addingTimeInterval(-60)..<morning).isEmpty)
     let future = morning.addingTimeInterval(3600)..<morning.addingTimeInterval(7200)
     #expect(try await session.workHistory(in: future).isEmpty)
@@ -55,6 +56,7 @@ import Testing
     #expect(rows.map(\.taskID) == [live.taskID, live.taskID + 1, live.taskID])
     #expect(rows[0].end == rows[1].start && rows[1].end == rows[2].start)
     #expect(rows[2].end == nil)
+    #expect(rows.compactMap(\.liveSince) == [start + .seconds(900)])
     for action in [Stopwatch.Action.choose, .chooseBreak, .setBreakMinutes(20)] {
         session.perform(action, at: start + .seconds(910))
     }
@@ -108,7 +110,9 @@ import Testing
     #expect(rows.compactMap(\.elapsedSeconds) == [30, 3, 1, 2, 0])
     #expect(try await history(14, 19.75).map(\.id) == [2, 5])
     #expect(try await history(10, 10).isEmpty)
-    #expect(try await history(34, 35).map(\.id) == [2, 8])
+    let reversed = try await history(34, 35)
+    #expect(reversed.map(\.id) == [2, 8])
+    #expect(reversed.last?.end == Date(timeIntervalSince1970: 29))
     #expect(try await history(35, 40).map(\.id) == [2])
     #expect(try await history(40, 45).isEmpty)
     #expect(try db.integers("PRAGMA data_version") == version)

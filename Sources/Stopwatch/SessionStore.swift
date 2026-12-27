@@ -263,7 +263,7 @@ actor SessionStore {
                     db,
                     sql: """
                         WITH work AS (
-                            SELECT id, task_id, started_at, elapsed_seconds,
+                            SELECT id, task_id, started_at, ended_at, elapsed_seconds,
                                    CASE WHEN ended_at <= started_at THEN started_at + elapsed_seconds
                                         ELSE ended_at END AS finish
                             FROM sessions WHERE kind = 'work' AND started_at < :upper

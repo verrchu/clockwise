@@ -24,6 +24,7 @@ final class TimerSession: ObservableObject {
     @Published private var sample = Sample()
     private let panelChanged = PassthroughSubject<Void, Never>()
     private let workCommits = CurrentValueSubject<Int, Never>(0)
+    private var committedWorkStart: ContinuousClock.Instant?
     private var updates: Task<Void, Never>?
 
     private let store: SessionStore?
@@ -82,9 +83,12 @@ final class TimerSession: ObservableObject {
         try Task.checkCancellation()
         guard let store else { return [] }
         let revision = workCommits.value
-        let rows = try await store.workHistory(in: range, at: wallTime())
+        var rows = try await store.workHistory(in: range, at: wallTime())
         try Task.checkCancellation()
         guard revision == workCommits.value else { throw CancellationError() }
+        if let start = committedWorkStart, let index = rows.lastIndex(where: { $0.end == nil }) {
+            rows[index].liveSince = start
+        }
         return rows
     }
 
@@ -226,7 +230,10 @@ final class TimerSession: ObservableObject {
             while true {
                 do {
                     try await store.apply(event)
-                    if case .transition = event { workCommits.value += 1 }
+                    if case .transition(_, let next, _, _, _) = event {
+                        committedWorkStart = next?.plannedSeconds == nil ? next?.since : nil
+                        workCommits.value += 1
+                    }
                     break
                 } catch {
                     if retrySave() { continue }
