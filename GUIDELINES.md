@@ -76,16 +76,18 @@ Keep the [issue status](#issue-status) current at each handoff.
 2. **Implement.** Work in the assigned slot, check the change against the issue and
    [update the documentation](#keep-documentation-current). Push the branch and open a PR
    targeting `main` with a summary, verification results and a closing reference such as
-   `Closes #42`. When ready for review, [start the PR checks](#manual-pr-checks) and post the
-   run URL and full head commit SHA on the PR. Send the coordinator both links and the SHA.
+   `Closes #42`. When ready for review, [decide whether to run PR checks](#manual-pr-checks).
+   Post the full head commit SHA on the PR and send the coordinator the PR link and SHA.
+   If checks apply, start them and share the run URL on the PR and with the coordinator.
    Review can start while the checks run. Share the result on the PR when it arrives.
 3. **Review independently.** The coordinator spawns a separate reviewing agent with the issue, PR
-   and exact head SHA. The reviewer verifies the run against that SHA, reads the issue and diff,
-   checks the acceptance criteria and [documentation](#keep-documentation-current), then posts
-   findings on the PR. The reviewer may inspect the same slot read-only while the implementer
-   pauses edits. Confirm that its HEAD matches the revision under review.
+   and exact head SHA. The reviewer reads the issue and diff, confirms whether checks apply
+   and verifies any run against that SHA. They check the acceptance criteria and
+   [documentation](#keep-documentation-current), then post findings on the PR. The reviewer
+   may inspect the same slot read-only while the implementer pauses edits. Confirm that its
+   HEAD matches the revision under review.
 4. **Resolve feedback.** The implementer replies on the PR, fixes findings, pushes updates and
-   repeats the checks and handoff. The reviewer checks each update until both agents agree on the
+   repeats the handoff. The reviewer checks each update until both agents agree on the
    same revision. Record the reviewer's decision and the implementer's agreement on the PR
    with the final SHA. Any later push needs another review.
 5. **Merge.** Once feedback is resolved, the implementer confirms that the current PR head is
@@ -101,6 +103,13 @@ SHA. Respect branch protection and any required approvals.
 
 **Stopwatch PR checks** is advisory. GitHub allows a merge without a successful run.
 Independent review and agreement on the exact revision still apply.
+
+Use the full PR diff against `main` to decide whether to start the workflow.
+
+- **Skip the workflow** for changes limited to documentation, research notes or other
+  content with no effect on the app, build or checks. This includes README screenshots.
+- **Run the workflow** for changes to code, tests, dependencies or anything that can affect
+  the app, build, formatting or CI. This includes snapshot references used by tests.
 
 The [workflow](.github/workflows/pr-checks.yml) checks Swift formatting and runs the full Swift
 suite, including unit, database and [snapshot tests](#visual-regression-tests). Only a manual
@@ -142,9 +151,11 @@ Check that **PR checks** ran via `workflow_dispatch` and that `headSha` matches 
 that run. A passing run shows `success` in Actions and `SUCCESS` on the PR.
 
 Inspect failures with `gh run view "$run" --log-failed`. Share the cause and any remaining
-risk with the reviewer. After a push, amend or rebase that changes the SHA, start a fresh run
-and review the new revision. Earlier results stay with the old commit. A comment alone needs
-no rerun.
+risk with the reviewer.
+
+After a push, amend or rebase that changes the SHA, reassess the full diff and review the new
+revision. If checks apply, start a fresh run even when the latest commit only edits documentation.
+Earlier results stay with the old commit. A comment alone needs no rerun.
 
 ## Desktop testing
 
