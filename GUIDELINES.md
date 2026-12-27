@@ -105,6 +105,39 @@ with the reviewer. Repeat specific checks when needed. See [Computer Use approva
 
 [approvals]: research/computer-use-approvals.md
 
+## Visual regression tests
+
+Run `swift test` with full Xcode. If the Command Line Tools are selected, set
+`DEVELOPER_DIR` in the current shell to use Xcode for these checks.
+
+```sh
+export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
+mkdir -p .build/visual-diffs
+swift test --filter VisualSnapshotTests --attachments-path .build/visual-diffs
+```
+
+The [tests](Tests/StopwatchTests/VisualSnapshotTests.swift) render production views offscreen
+using sample data, fixed readings, dark appearance and a 1× scale. Check the
+[reference images](Tests/StopwatchTests/__Snapshots__/VisualSnapshotTests) for the running
+timer with a long title, a half-finished break, the task menu and overlapping calendar sessions.
+Keep checking live windows for the glass over a desktop, animations, focus and interactions.
+
+A missing reference fails the test. On a mismatch, compare the reference, failure and
+difference PNGs in `.build/visual-diffs`. These references were recorded on macOS 27.3.1 with
+Xcode 27.3. Fonts and symbols can change with the OS, so check versions before accepting a diff.
+
+After an intentional change, record only the affected sample. Use the first argument of
+`snapshot` as its name. For example, to update the break image, run
+
+```sh
+STOPWATCH_RECORD_SNAPSHOT=widget-break swift test --filter VisualSnapshotTests.widgetBreak
+swift test --filter VisualSnapshotTests
+```
+
+The recording run fails by design. Inspect the new image and its metadata under the
+[privacy checks](#treat-all-project-activity-as-public), then confirm the next run passes.
+Review the changed PNG alongside the code in the same PR.
+
 ## Keep documentation current
 
 For every change, check the [README](README.md), [app history](CHANGELOG.md) and other affected
