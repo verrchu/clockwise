@@ -65,19 +65,43 @@ func calendarZoomKeepsTheTimeUnderThePointerAndReverses(anchor: CGFloat) {
     }
 }
 
+@Test(arguments: [(CGFloat(230), 3), (454, 2), (479.5, 2), (480, 1), (480.5, 1)])
+func calendarZoomKeepsHourLabelsOnShortDisplays(height: CGFloat, interval: Int) {
+    var scale = TimelineScale()
+    scale.change(.magnify(-10), height: height)
+    let hour = scale.hourHeight(in: height)
+    #expect(abs(hour * 24 - height) < 0.0001)
+    #expect(TimelineScale.labelStep(hourHeight: hour) == interval * 60)
+
+    func labels(marker: CGFloat?) -> [Int] {
+        (0..<24).filter {
+            TimelineScale.labelOffset(
+                at: $0 * 60, hourHeight: hour, marker: marker, pinned: 0...height
+            ) != nil
+        }
+    }
+
+    // Only the hourly examples above lack space to inset midnight below the header.
+    let first = interval == 1 ? 1 : 0
+    let expected = Array(stride(from: first, to: 24, by: interval))
+    #expect(labels(marker: nil) == expected)
+    #expect(labels(marker: height / 2) == expected.filter { $0 != 12 })
+}
+
 @Test(arguments: [CGFloat(518), 622])
 func calendarZoomKeepsBoundaryLabelsWholeWithoutCrowdingTheClock(height: CGFloat) {
     let first = CGFloat(0)...height
     let last = (23 * height)...(24 * height)
-    func offset(_ y: CGFloat, pinned: ClosedRange<CGFloat>?, marker: CGFloat? = nil) -> CGFloat? {
-        TimelineScale.labelOffset(at: y, spacing: height / 12, marker: marker, pinned: pinned)
+    func offset(_ minute: Int, pinned: ClosedRange<CGFloat>?, marker: CGFloat? = nil) -> CGFloat? {
+        TimelineScale.labelOffset(at: minute, hourHeight: height, marker: marker, pinned: pinned)
     }
     #expect(offset(0, pinned: first) == 8)
-    #expect(offset(height, pinned: first) == nil)
-    #expect(offset(height, pinned: nil) == 0)
-    #expect(offset(last.lowerBound, pinned: last) == 8)
-    #expect(offset(last.lowerBound, pinned: last, marker: last.lowerBound + 24) == nil)
-    #expect(offset(last.lowerBound + height / 4, pinned: last) == 0)
+    #expect(offset(60, pinned: first) == nil)
+    #expect(offset(60, pinned: nil) == 0)
+    #expect(offset(23 * 60, pinned: last) == 8)
+    #expect(offset(23 * 60, pinned: last, marker: last.lowerBound + 24) == nil)
+    #expect(offset(23 * 60 + 15, pinned: last) == 0)
     #expect(
-        TimelineScale.labelOffset(at: 0, spacing: height / 24, marker: nil, pinned: first) == nil)
+        TimelineScale.labelOffset(at: 0, hourHeight: height / 24, marker: nil, pinned: first) == nil
+    )
 }

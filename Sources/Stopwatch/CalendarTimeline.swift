@@ -96,7 +96,6 @@ struct CalendarTimeline: View {
     private func hours(height: CGFloat, pinned: ClosedRange<CGFloat>?) -> some View {
         let step = TimelineScale.labelStep(hourHeight: height)
         let nowY = currentColumn == nil ? nil : markerCenter(hour: height)
-        let spacing = CGFloat(step) * height / 60
         return VStack(spacing: 0) {
             ForEach(0..<24) { hour in
                 ZStack(alignment: .topLeading) {
@@ -112,9 +111,9 @@ struct CalendarTimeline: View {
                     }
                     ForEach(Array(stride(from: 0, to: 60, by: step)), id: \.self) { minute in
                         let y = CGFloat(minute) * height / 60
-                        let position = CGFloat(hour) * height + y
                         let offset = TimelineScale.labelOffset(
-                            at: position, spacing: spacing, marker: nowY, pinned: pinned)
+                            at: hour * 60 + minute, hourHeight: height, marker: nowY, pinned: pinned
+                        )
                         tick(hour: hour, minute: minute, offset: offset, detailed: step < 60)
                             .offset(y: y)
                     }

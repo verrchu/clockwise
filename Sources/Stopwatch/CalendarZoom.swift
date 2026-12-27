@@ -34,15 +34,21 @@ struct TimelineScale {
         case 252...: 5
         case 120...: 15
         case 76...: 30
-        default: 60
+        case 20...: 60
+        // At full-day zoom on a short display, label every second or third hour.
+        default: 60 * Int(ceil(20 / max(1, hourHeight)))
         }
     }
 
     // A row boundary can coincide with a viewport edge. Move only the label,
     // leaving the grid, pointer anchor and current-time line at their exact positions.
     static func labelOffset(
-        at y: CGFloat, spacing: CGFloat, marker: CGFloat?, pinned: ClosedRange<CGFloat>?
+        at minuteOfDay: Int, hourHeight: CGFloat, marker: CGFloat?, pinned: ClosedRange<CGFloat>?
     ) -> CGFloat? {
+        let step = labelStep(hourHeight: hourHeight)
+        guard minuteOfDay.isMultiple(of: step) else { return nil }
+        let y = CGFloat(minuteOfDay) * hourHeight / 60
+        let spacing = CGFloat(step) * hourHeight / 60
         let top = pinned?.lowerBound ?? 0
         if let pinned, abs(y - pinned.upperBound) < 8 { return nil }
         if y < top - 0.5 && y > top - 8 { return nil }
