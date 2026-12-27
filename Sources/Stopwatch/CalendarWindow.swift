@@ -31,7 +31,12 @@ final class CalendarWindow: NSWindow {
                 .environment(\.appearsActive, true)
                 .ignoresSafeArea())
         view.sizingOptions = []
-        contentView = view
+        // A root hosting view resets the window minimum when SwiftUI lays out the calendar.
+        let container = NSView(frame: NSRect(origin: .zero, size: size))
+        view.frame = container.bounds
+        view.autoresizingMask = [.width, .height]
+        container.addSubview(view)
+        contentView = container
         setContentSize(size)
         minSize = minimum
         setFrameOrigin(
