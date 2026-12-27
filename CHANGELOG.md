@@ -36,9 +36,48 @@
 | [Saved tasks][saved74] | [Adopt GRDB (#107)][i107] | [GRDB storage][grdb107] |
 | [GRDB storage][grdb107] | [Save in the background (#108)][i108] | [Background saves][async108] |
 | [Background saves][async108] | [Browse dates (#122)][i122] | [Calendar Demo][calendar122] |
-| [Calendar Demo][calendar122] | [Expand task names (#121)][i121] | **[Long task names][names121] (current)** |
+| [Calendar Demo][calendar122] | [Expand task names (#121)][i121] | [Long task names][names121] |
+| [Long task names][names121] | [Slide the cup (#127)][i127] | **[Sliding break cup][slide127] (current)** |
 
 ## 27 December 2026
+
+### Sliding break cup
+
+The [previous timer][names121] showed or hid the large cup in a single step.
+[Issue #127][i127] makes the glass and steaming cup slide out together to the left over
+240 milliseconds. Resume or switch tasks and they slide back. If you click **Play** partway
+through, the cup reverses from that point. Tracking and the readings change immediately.
+[Source at `29107b8`][s127]
+
+These captures hold the sample break at six minutes out of 15. The readings and **Play**
+stay in the same place as the cup slides out.
+
+![Part of the white cup slides out to the left of the Design review timer][c127sliding]
+
+![The full steaming cup beside the same six-minute reading, blue fill and Play button][c127open]
+
+- **Timer** — A dark glass timer floats on every display across Spaces. A 24-hour clock sits
+  beside the task name. Long names wrap onto two lines. Hover over the name to expand the
+  header on that display. Scroll to read more than four lines. Move away to collapse it.
+  **Reduce Motion** skips the header and cup animations and keeps the steam still.
+- **Moving the timer** — Drag any copy by its header, readings or large cup. The extension adds
+  92 points on the left. If a display has too little room, its timer shifts right just enough
+  to fit. It returns when work resumes unless you dragged it.
+- **Tasks** — With no task selected, the readings show `--:--:--` and **Play** is disabled.
+  **Create Task** in the timer starts a new task. The menu bar list adds idle tasks and shows
+  their totals. **Play** starts a fresh session and pauses any other task. Session and Task total
+  tick together in `HH:MM:SS`.
+- **Pauses and breaks** — **Pause** in the menu stops work immediately. The timer keeps counting
+  while you choose **Back**, **Pause** or **Break**. Set 5 to 60 minutes in five-minute steps
+  and click the small cup. Elapsed and Allotted replace the work readings. The blue fill stops
+  when full. Elapsed keeps counting until you resume or switch. Breaks add no work.
+- **Calendar Demo** — Choose it in the menu to browse local dates in Day, Week, Month or Year.
+  The resizable dark window shows no tasks or events. Closing it leaves tracking unchanged.
+- **Saving and quitting** — Stopwatch saves locally in the background each second, on changes
+  and on quit. A failed save offers **Retry** or **Quit Without Saving**. **Quit** in the menu
+  or **Quit Stopwatch** on the timer stops tracking while pending saves finish. Reopen to see
+  the last tracked task paused with its saved readings. Time while closed adds nothing.
+  If you’ve only created idle tasks, the list returns with no selection.
 
 ### Long task names on the timer
 
@@ -1051,12 +1090,15 @@ button to start, stop and resume. There was no app to run yet.
 [progress]: #elapsed-and-allotted-break-time
 [glass82]: #lighter-glass-in-the-task-menu
 [cup100]: #steaming-cup-during-breaks
+[slide127]: #sliding-break-cup
 [names121]: #long-task-names-on-the-timer
 [calendar122]: #calendar-demo
 [async108]: #background-saves
 [grdb107]: #local-storage-with-grdb
 [saved74]: #saved-tasks-and-sessions
 [study]: research/volume-bubble.md#comparing-c-in-light-mode
+[c127sliding]: docs/changelog/issue-127-sliding.png
+[c127open]: docs/changelog/issue-127-open.png
 [c121names]: docs/changelog/issue-121-task-names.png
 [c121break]: docs/changelog/issue-121-break.png
 [c122menu]: docs/changelog/issue-122-menu.png
@@ -1098,6 +1140,7 @@ button to start, stop and resume. There was no app to run yet.
 [shadow-free]: docs/changelog/pr-14-shadow-free.png
 [floating]: docs/changelog/pr-6-floating-timer.png
 [glass]: research/images/native-comparison.png
+[s127]: https://github.com/verrchu/stopwatch/tree/29107b8c7a9a6e23f426baa71fb4c6e03328481a
 [s121]: https://github.com/verrchu/stopwatch/tree/3647d8dc308633e631149cbdc5373d6ea419108c
 [s122]: https://github.com/verrchu/stopwatch/tree/a698fadcc4fc2caed42016ba5b6ffcc9b54af4f4
 [s108]: https://github.com/verrchu/stopwatch/tree/fc95a9b501b040fb7ee7b3760f4c9adb18fdb839
@@ -1138,6 +1181,7 @@ button to start, stop and resume. There was no app to run yet.
 [p17]: https://github.com/verrchu/stopwatch/pull/17
 [p14]: https://github.com/verrchu/stopwatch/pull/14
 [p6]: https://github.com/verrchu/stopwatch/pull/6
+[i127]: https://github.com/verrchu/stopwatch/issues/127
 [i121]: https://github.com/verrchu/stopwatch/issues/121
 [i122]: https://github.com/verrchu/stopwatch/issues/122
 [i108]: https://github.com/verrchu/stopwatch/issues/108
