@@ -1,3 +1,4 @@
+import Combine
 import Foundation
 import GRDB
 import Synchronization
@@ -293,6 +294,47 @@ func failedCheckpointOrFinalSaveDuringQuit(failedAt: Int, retry: Bool) async thr
 }
 
 @MainActor
+@Test func workHistoryChangesArriveAfterCommitEvenWhenTheViewOpensDuringASwitch() async throws {
+    let folder = TestFolder()
+    let gate = StorageGate()
+    defer {
+        gate.resume()
+        folder.remove()
+    }
+    let start = ContinuousClock.now + .seconds(60)
+    let midnight = Date(timeIntervalSince1970: 0)
+    var wall = midnight
+    let session = try await TimerSession(store: gate.store(in: folder), wallTime: { wall })
+    #expect(session.addTask("Writing", at: start))
+    #expect(await session.flush())
+    wall.addTimeInterval(10)
+    #expect(session.addTask("Reading", at: start + .seconds(10)))
+    try await gate.waitForEntry()
+
+    var changes: [Int] = []
+    let token = session.workHistoryChanges.sink { changes.append($0) }
+    defer { token.cancel() }
+    let range = midnight..<midnight.addingTimeInterval(60)
+    let obsolete = Task { try await session.workHistory(in: range) }
+    await Task.yield()
+    obsolete.cancel()
+    wall.addTimeInterval(5)
+    session.perform(.pauseImmediately, at: start + .seconds(15))
+    #expect(changes == [1])
+    gate.resume()
+    await #expect(throws: CancellationError.self) { try await obsolete.value }
+    #expect(await session.flush())
+    #expect(changes == [1, 2, 3])
+    let saved = try await session.workHistory(in: range)
+    try #require(saved.map(\.name) == ["Writing", "Reading"])
+    #expect(saved.last?.end == wall)
+    let boundary = midnight.addingTimeInterval(10)
+    #expect(try await session.workHistory(in: midnight..<boundary) == [saved[0]])
+    #expect(try await session.workHistory(in: boundary..<wall) == [saved[1]])
+    #expect(await session.finish().value)
+}
+
+@MainActor
 @Test func slowOpeningLeavesTheMainActorFreeUntilCrashRecoveryCompletes() async throws {
     let folder = TestFolder()
     let gate = StorageGate()
@@ -318,6 +360,10 @@ func failedCheckpointOrFinalSaveDuringQuit(failedAt: Int, retry: Bool) async thr
     let session = try await launch.value
     #expect(try db.integers("SELECT ended_at FROM sessions") == [7])
     #expect(session.timer == .paused(.init(session: .seconds(7), total: .seconds(7))))
+    let start = Date(timeIntervalSince1970: 0)
+    let history = try await session.workHistory(in: start..<start.addingTimeInterval(60))
+    #expect(history.count == 1)
+    #expect(history.first?.end == start.addingTimeInterval(7))
     #expect(await session.finish().value)
 }
 

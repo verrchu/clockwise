@@ -23,6 +23,7 @@ final class TimerSession: ObservableObject {
 
     @Published private var sample = Sample()
     private let panelChanged = PassthroughSubject<Void, Never>()
+    private let workCommits = CurrentValueSubject<Int, Never>(0)
     private var updates: Task<Void, Never>?
 
     private let store: SessionStore?
@@ -72,6 +73,20 @@ final class TimerSession: ObservableObject {
     }
 
     var panelChanges: some Publisher<Void, Never> { panelChanged }
+
+    // Replay the latest revision even if a start or stop committed before the view subscribed.
+    // Only transitions affect the calendar. A checkpoint leaves its one open row in place.
+    var workHistoryChanges: some Publisher<Int, Never> { workCommits }
+
+    func workHistory(in range: Range<Date>) async throws -> [WorkSession] {
+        try Task.checkCancellation()
+        guard let store else { return [] }
+        let revision = workCommits.value
+        let rows = try await store.workHistory(in: range, at: wallTime())
+        try Task.checkCancellation()
+        guard revision == workCommits.value else { throw CancellationError() }
+        return rows
+    }
 
     func validatedTaskName(_ draft: String) -> String? {
         validatedName(draft, among: tasks)
@@ -211,6 +226,7 @@ final class TimerSession: ObservableObject {
             while true {
                 do {
                     try await store.apply(event)
+                    if case .transition = event { workCommits.value += 1 }
                     break
                 } catch {
                     if retrySave() { continue }
