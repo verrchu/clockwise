@@ -11,7 +11,7 @@ one-click pauses, turn off **Offer breaks on pause** in [Settings](#settings).
 
 ![Writing in progress beside the task list with Show Main Window, Settings and Quit][tasks]
 
-[See the current app](CHANGELOG.md#graphite-calendar) or
+[See the current app](CHANGELOG.md#timeline-zoom) or
 [browse the full history](CHANGELOG.md) to compare layouts, controls and behavior over time.
 
 [tasks]: docs/changelog/issue-139-menu.png
@@ -155,8 +155,13 @@ available display. You can resize it down to 970 × 632 points on a display with
   **⌘1** through **⌘4**. Each view keeps the same date in sight.
 - Use the chevrons or the left and right arrow keys to move by one day, week, month or year.
   Choose **Today** or press **⌘T** to return to the current local date.
-- In **Day** and **Week**, scroll the hours directly below the dates. A white line and a
-  time label mark the current minute when today is in view.
+- In **Day** and **Week**, scroll the hours directly below the dates. Spread two fingers
+  on the trackpad to zoom in to a single hour. Pinch to see up to a full day. The time
+  under the pointer stays in place until the timeline reaches midnight.
+- Use **⌘+** and **⌘−** to zoom around the middle of the grid. **⌘0** restores the original
+  spacing. Switching directly between Day and Week keeps your zoom and position. At high
+  zoom, short ticks show individual minutes. A white line and time label mark the current
+  minute when it is in view.
 - Scroll up or down in **Month** with a trackpad or mouse wheel. Six weeks slide under
   fixed weekday labels. You can stop with December and January on screen together.
   The heading shows the month in the middle of the grid.
