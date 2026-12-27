@@ -121,6 +121,7 @@ private struct OverviewRows<Row: View>: View {
 }
 
 struct MonthGrid: View {
+    @Environment(\.calendarHistory) private var history
     @ObservedObject var navigation: CalendarNavigation
     let now: Date
     let calendar: Calendar
@@ -161,29 +162,110 @@ struct MonthGrid: View {
 
     private func day(_ date: Date, column: Int) -> some View {
         let outside = !calendar.isDate(date, equalTo: navigation.date, toGranularity: .month)
+        let tasks = CalendarActivity(
+            day: date, calendar: calendar, now: now,
+            sessions: history.sessions(on: date)
+        ).tasks
+        let summary =
+            tasks.isEmpty
+            ? "No work recorded"
+            : tasks.map { task in
+                "\(task.session.name) · \(task.duration)" + (task.live ? " · Live" : "")
+            }.joined(separator: "\n")
         return Button {
             navigation.show(date, in: .day)
         } label: {
-            CalendarDayNumber(
-                date: date, now: now, calendar: calendar, diameter: 28, dimmed: outside
-            )
-            .font(.system(size: 16))
-            .padding(.top, 5)
-            .padding(.trailing, 8)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
-            .contentShape(Rectangle())
+            MonthActivity(day: date, now: now, calendar: calendar, outside: outside, tasks: tasks)
         }
         .buttonStyle(.plain)
+        .help(summary)
         .accessibilityLabel(
             date.formatted(calendar.dateStyle.weekday(.wide).month(.wide).day().year())
         )
+        .accessibilityValue(summary)
         .overlay(alignment: .leading) {
             if column != 0 { Rectangle().fill(CalendarColors.rule).frame(width: 1) }
         }
     }
 }
 
+private struct MonthActivity: View {
+    let day: Date
+    let now: Date
+    let calendar: Calendar
+    let outside: Bool
+    let tasks: [CalendarActivity.TaskTotal]
+
+    var body: some View {
+        let live = tasks.first?.live == true
+        GeometryReader { area in
+            let cell = area.size
+            let header: CGFloat = cell.height < 91 ? 28 : 32
+            let limit = max(0, Int((cell.height - header - 4) / 21))
+            let more = tasks.count - limit
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(spacing: 5) {
+                    if live {
+                        Image(systemName: "waveform")
+                            .font(.system(size: 12, weight: .semibold))
+                        Text("Live").font(.system(size: 11, weight: .semibold))
+                    }
+                    if more > 0 {
+                        Text(live || cell.width < 136 ? "+\(more)" : "+\(more) more")
+                            .font(.system(size: 11, weight: .medium))
+                            .foregroundStyle(CalendarColors.quiet)
+                    }
+                    Spacer(minLength: 0)
+                    CalendarDayNumber(
+                        date: day, now: now, calendar: calendar,
+                        diameter: min(26, header - 3), dimmed: outside
+                    )
+                    .font(.system(size: 16))
+                    .offset(y: 1)
+                    .layoutPriority(1)
+                }
+                .foregroundStyle(CalendarColors.live)
+                .padding(.leading, 10)
+                .padding(.trailing, 7)
+                .frame(height: header)
+                ForEach(tasks.prefix(limit)) { task in
+                    row(task).frame(height: 21)
+                }
+            }
+            .opacity(outside && !live ? 0.72 : 1)
+            .lineLimit(1)
+            .frame(width: cell.width, height: cell.height, alignment: .topLeading)
+            .background(live ? CalendarColors.live.opacity(0.055) : .clear)
+            .contentShape(Rectangle())
+        }
+    }
+
+    private func row(_ task: CalendarActivity.TaskTotal) -> some View {
+        let color = task.session.taskColor
+        let box = RoundedRectangle(cornerRadius: 5)
+        return HStack(spacing: 4) {
+            Capsule().fill(color).frame(width: 2.5, height: 11)
+            Text(task.session.name)
+                .font(.system(size: 12, weight: .medium))
+                .foregroundStyle(CalendarColors.ink)
+            Spacer(minLength: 0)
+            Text(task.duration)
+                .font(.system(size: 11, weight: .semibold)).monospacedDigit()
+                .foregroundStyle(color)
+                .fixedSize()
+        }
+        .padding(.horizontal, 6)
+        .frame(height: 19)
+        .background(color.opacity(task.live ? 0.25 : 0.15), in: box)
+        .overlay {
+            if task.live { box.strokeBorder(CalendarColors.live.opacity(0.8), lineWidth: 1) }
+        }
+        .padding(.horizontal, 6)
+    }
+}
+
 struct YearGrid: View {
+    @Environment(\.calendarHistory) private var history
     @ObservedObject var navigation: CalendarNavigation
     let now: Date
     let calendar: Calendar
@@ -257,15 +339,30 @@ struct YearGrid: View {
     }
 
     private func miniatureDay(_ date: Date, size: CGFloat) -> some View {
-        Button {
+        let activity = CalendarActivity(
+            day: date, calendar: calendar, now: now,
+            sessions: history.sessions(on: date))
+        let seconds = activity.occupiedSeconds
+        let live = activity.hasLiveWork
+        let color = live ? CalendarColors.live : Color(red: 0.58, green: 0.81, blue: 1)
+        let summary = CalendarActivity.summary(seconds, live: live)
+        return Button {
             navigation.show(date, in: .day)
         } label: {
-            CalendarDayNumber(date: date, now: now, calendar: calendar, diameter: size)
+            CalendarDayNumber(date: date, now: now, calendar: calendar, diameter: min(size, 21))
                 .font(.system(size: 12, weight: .medium))
+                .background {
+                    if seconds > 0 || live {
+                        Circle().fill(color.opacity(CalendarActivity.shade(seconds, live: live)))
+                    }
+                }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .contentShape(Rectangle())
         }
+        .help(summary)
         .accessibilityLabel(
-            date.formatted(calendar.dateStyle.weekday(.wide).month(.wide).day().year()))
+            date.formatted(calendar.dateStyle.weekday(.wide).month(.wide).day().year())
+        )
+        .accessibilityValue(summary)
     }
 }
