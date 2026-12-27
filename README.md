@@ -292,6 +292,9 @@ The [Mac timer comparison](research/macos-timer-comparison.md) explores task swi
 floating controls and breaks in the seven apps on the
 [original shortlist](research/macos-timer-shortlist.md).
 
+The [Apple Calendar study](research/apple-calendar.md) compares ways to export a session
+and explains why Stopwatch keeps its history in SQLite.
+
 The project owner directs the product. AI agents turn specifications, feature requests and bug
 reports into GitHub issues, reviewed pull requests and merged changes. See the
 [development guidelines](GUIDELINES.md) for the workflow and
