@@ -11,7 +11,7 @@ one-click pauses, turn off **Offer breaks on pause** in [Settings](#settings).
 
 ![Writing in progress beside the task list with Show Main Window, Settings and Quit][tasks]
 
-[See the current app](CHANGELOG.md#work-sessions-on-the-timeline) or
+[See the current app](CHANGELOG.md#work-by-month-and-year) or
 [browse the full history](CHANGELOG.md) to compare layouts, controls and behavior over time.
 
 [tasks]: docs/changelog/issue-139-menu.png
@@ -181,12 +181,26 @@ days. When clocks spring forward, the skipped hour stays empty. When clocks fall
 sessions in the repeated hour can appear side by side. Click either part to see the full
 session and its measured duration.
 
-**Month** and **Year** show dates only. Stopwatch reads work from this Mac and never requests
-access to Apple Calendar. If work history can’t load, choose **Retry** below the header.
-
 ![Week with overlapping sessions on Thursday and a live mint block on Sunday][calendar]
 
+**[Month][month-work]** combines each task’s sessions into one row per day. The running task
+comes first with a mint outline and a **Live** label. Other tasks follow, longest first.
+Hover over a date to see all names and durations, including any hidden behind a count like
+`+4`. A row shows `<1m` for less than a minute, `42m` for 42 minutes or `1:42` for an hour
+and 42 minutes.
+
+**[Year][year-work]** shades dates blue as work adds up, reaching the strongest shade at six
+hours. A mint circle marks work in progress. Hover over a date to see the day’s work in
+whole minutes. A session of 90 seconds shows one minute, but all 90 seconds contribute to
+the shade. Overlapping time counts once.
+
+Both views split sessions at local midnight and update live totals every minute. Stopwatch
+reads work from this Mac and never requests access to Apple Calendar. If work history can’t
+load, choose **Retry** below the header.
+
 [calendar]: docs/changelog/issue-150-timeline-week.png
+[month-work]: docs/changelog/issue-151-overview-month.png
+[year-work]: docs/changelog/issue-151-overview-year.png
 
 ## Saved tasks
 
@@ -394,6 +408,8 @@ breaks, exact switches and recovery.
 bounded queries, visibility, live readings and failed reads.
 [Timeline tests](Tests/StopwatchTests/TimelineBlockTests.swift) check overlapping lanes,
 short sessions at different zoom levels, midnight, clock changes and the live marker.
+[Month and Year tests](Tests/StopwatchTests/CalendarActivityTests.swift) check task totals,
+the running task’s position, overlapping work, local midnight and days with 23 or 25 hours.
 
 Tests also cover database upgrades, one-second saves, shutdown and recovery. The
 [background save tests](Tests/StopwatchTests/AsyncStorageTests.swift) hold a real write open

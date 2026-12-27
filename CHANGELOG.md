@@ -43,9 +43,53 @@
 | [Main window][dock139] | [Scroll (#141)][i141] | [Scrolling calendar][scroll141] |
 | [Scrolling calendar][scroll141] | [Restyle (#126)][i126] | [Graphite calendar][glass126] |
 | [Graphite calendar][glass126] | [Zoom (#142)][i142] | [Timeline zoom][zoom142] |
-| [Timeline zoom][zoom142] | [Show work (#150)][i150] | **[Work sessions][timeline150] (current)** |
+| [Timeline zoom][zoom142] | [Show work (#150)][i150] | [Work sessions][timeline150] |
+| [Work sessions][timeline150] | [Daily totals (#151)][i151] | **[Month and Year][work151] (current)** |
 
 ## 27 December 2026
+
+### Work by month and year
+
+[Work sessions on the timeline][timeline150] showed individual sessions in Day and Week.
+[Issue #151][i151] adds daily task totals in Month and shades worked dates in Year.
+[Source at `e1775f7`][s151]
+
+In **Month**, one colored row combines all sessions for a task on that date. The running
+task stays first, with a mint outline and a **Live** label. Other tasks follow from longest
+to shortest. On the 27th below, Calendar UI has 1 hour 42 minutes of work. The `+4` means
+four more tasks are out of view. Hover over the date to read every name and duration.
+
+![December with Calendar UI running on the 27th above Research and Prototype][c151month]
+
+In **Year**, dates turn a deeper blue as work adds up, reaching full intensity at six hours.
+Today keeps its white ring and turns mint while you work. Hover for the day’s total in
+whole minutes. The shade includes partial minutes too. Sessions from 9 AM to 11 AM and
+10 AM to noon add up to three hours here. The shared hour counts once.
+
+![Year with blue circles behind worked dates and a mint circle inside today’s ring][c151year]
+
+Both views split work at local midnight and update live totals every minute. Click a date
+to open Day, or click a month name in Year to open Month.
+
+- **Calendar** — The dark glass window opens in Week. Press **⌘1** through **⌘4** to switch
+  views. Scroll or use the arrow keys to browse. **⌘T** returns to today. In Day and Week,
+  pinch to zoom out or spread to zoom in. Overlapping sessions sit side by side. Click a
+  session to see its times. Choose **Retry** if the calendar can’t load work.
+- **Window** — **⌘W** closes the calendar and keeps the timer running. Reopen it from the
+  Dock or choose **Show Main Window** in the menu bar. Turn off **Open main window on
+  launch** in **Settings…** to start with just the timer and both icons.
+- **Timer** — A glass timer follows you across Spaces on every display. Drag each one
+  independently. The local clock sits beside the task name. Hover to read a long name.
+  **Create Task** starts work from the empty timer. Tasks created in the menu bar list
+  wait for **Play**. Starting work pauses any other task and begins a new session. Session
+  and Task total advance together in `HH:MM:SS`.
+- **Breaks** — The menu bar list pauses immediately. The timer offers a pause or a break
+  of 5 to 60 minutes. Work continues until confirmation. During a break, a cup appears and
+  blue fills the timer behind Elapsed and Allotted. Work stays paused until **Play**.
+  Turn off **Offer breaks on pause** for an immediate pause.
+- **Storage** — Stopwatch saves locally each active second, on changes and when quitting.
+  **⌘Q** ends work or a break. If saving fails, choose **Retry** or **Quit Without Saving**.
+  The last tracked task returns paused. Time while the app is closed adds no work.
 
 ### Work sessions on the timeline
 
@@ -1335,6 +1379,7 @@ button to start, stop and resume. There was no app to run yet.
 [glass126]: #graphite-calendar
 [zoom142]: #timeline-zoom
 [timeline150]: #work-sessions-on-the-timeline
+[work151]: #work-by-month-and-year
 [names121]: #long-task-names-on-the-timer
 [calendar122]: #calendar-demo
 [async108]: #background-saves
@@ -1354,6 +1399,8 @@ button to start, stop and resume. There was no app to run yet.
 [c142day]: docs/changelog/issue-142-calendar-day.png
 [c150week]: docs/changelog/issue-150-timeline-week.png
 [c150day]: docs/changelog/issue-150-timeline-day.png
+[c151month]: docs/changelog/issue-151-overview-month.png
+[c151year]: docs/changelog/issue-151-overview-year.png
 [c121names]: docs/changelog/issue-121-task-names.png
 [c121break]: docs/changelog/issue-121-break.png
 [c122menu]: docs/changelog/issue-122-menu.png
@@ -1402,6 +1449,7 @@ button to start, stop and resume. There was no app to run yet.
 [s126]: https://github.com/verrchu/stopwatch/tree/1e8fda4578c6edd976bbe80c1bf940630ca5721a
 [s142]: https://github.com/verrchu/stopwatch/tree/fce083da617e5d807946da1553f215ce4678703e
 [s150]: https://github.com/verrchu/stopwatch/tree/9a5dd6baa8bf88630daf74d31bc904e95a31a299
+[s151]: https://github.com/verrchu/stopwatch/tree/e1775f76f3d7a2dff8e304e2902ea949b7775015
 [s121]: https://github.com/verrchu/stopwatch/tree/3647d8dc308633e631149cbdc5373d6ea419108c
 [s122]: https://github.com/verrchu/stopwatch/tree/a698fadcc4fc2caed42016ba5b6ffcc9b54af4f4
 [s108]: https://github.com/verrchu/stopwatch/tree/fc95a9b501b040fb7ee7b3760f4c9adb18fdb839
@@ -1449,6 +1497,7 @@ button to start, stop and resume. There was no app to run yet.
 [i126]: https://github.com/verrchu/stopwatch/issues/126
 [i142]: https://github.com/verrchu/stopwatch/issues/142
 [i150]: https://github.com/verrchu/stopwatch/issues/150
+[i151]: https://github.com/verrchu/stopwatch/issues/151
 [i121]: https://github.com/verrchu/stopwatch/issues/121
 [i122]: https://github.com/verrchu/stopwatch/issues/122
 [i108]: https://github.com/verrchu/stopwatch/issues/108
