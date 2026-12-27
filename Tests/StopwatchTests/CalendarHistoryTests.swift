@@ -75,3 +75,13 @@ private func work(
     let reading = live.elapsedSeconds(at: now)
     #expect((45...since.duration(to: .now).components.seconds).contains(reading))
 }
+
+@Test func calendarHistorySharesRoundedBoundariesAcrossTimelineFragments() {
+    let session = work(1, from: 0, to: 45, seconds: 44)
+    let edges = [0.0, 15, 30, 45].map(midnight.addingTimeInterval)
+    let fragments = zip(edges, edges.dropFirst()).map { from, to in
+        session.elapsedSeconds(in: from..<to, at: midnight)
+    }
+    #expect(fragments == [15, 14, 15])
+    #expect(fragments.reduce(0, +) == session.elapsedSeconds(at: midnight))
+}

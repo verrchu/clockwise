@@ -37,6 +37,10 @@ struct WorkSession: Identifiable, Equatable, Sendable {
     // Round at the shared boundary so all days add up to the exact saved reading.
     func elapsedSeconds(on day: Date, calendar: Calendar, at now: Date) -> Int64 {
         guard let part = interval(on: day, calendar: calendar, at: now) else { return 0 }
+        return elapsedSeconds(in: part, at: now)
+    }
+
+    func elapsedSeconds(in part: Range<Date>, at now: Date) -> Int64 {
         let total = elapsedSeconds(at: now)
         let end = finish(at: now)
         func cumulative(_ boundary: Date) -> Int64 {
