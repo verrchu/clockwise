@@ -24,7 +24,7 @@ struct TimerStatus {
         empty ? "--:--:--" : duration.timerDisplay
     }
 
-    init(_ timer: Stopwatch, breakDuration: Duration? = nil) {
+    init(_ timer: Stopwatch, breakDuration: Duration? = nil, offerBreaksOnPause: Bool = true) {
         if let breakDuration, let allotted = timer.plannedBreakDuration, allotted > .zero {
             // Only the fill stops at the allotted time. Elapsed keeps counting until Play.
             let elapsed = max(.zero, breakDuration)
@@ -41,7 +41,11 @@ struct TimerStatus {
             sessionLabel = "Session"
         case .running:
             name = "Running"
-            action = timer.breakMinutes == nil ? "Choose Break or Pause" : "Choose break duration"
+            if timer.breakMinutes != nil {
+                action = "Choose break duration"
+            } else {
+                action = timer.isChoosing || offerBreaksOnPause ? "Choose Break or Pause" : "Pause"
+            }
             sessionLabel = "Session"
         case .paused, .onBreak:
             name = timer.breakStart == nil ? "Paused" : "On break"
@@ -181,6 +185,7 @@ struct TimerView: View {
 
     @ObservedObject var session: TimerSession
     @ObservedObject var clock: WallClock
+    @AppStorage(WidgetBreaks.key) private var offerBreaksOnPause = true
     let editor: FirstTaskEditor
 
     init(session: TimerSession, clock: WallClock) {
@@ -190,7 +195,9 @@ struct TimerView: View {
     }
 
     var body: some View {
-        let status = TimerStatus(session.timer, breakDuration: session.breakDuration)
+        let status = TimerStatus(
+            session.timer, breakDuration: session.breakDuration,
+            offerBreaksOnPause: offerBreaksOnPause)
         let reading = session.reading
         let current = status.display(reading.session)
         let total = status.display(reading.total)
@@ -266,7 +273,7 @@ struct TimerView: View {
     ) -> some View {
         HStack(spacing: 0) {
             Button {
-                if let action { session.perform(action) }
+                if let action { session.performWidgetAction(action) }
             } label: {
                 symbol(status.symbol, color: status.foreground)
             }

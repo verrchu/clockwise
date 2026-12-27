@@ -109,7 +109,6 @@ enum Stopwatch: Equatable {
         case (.running(let since, let previous, _), .back):
             self = .running(since: since, previous: previous, controls: .readings)
         case (.running(_, _, .choices), .pause), (.running, .pauseImmediately):
-            // Only the menu can skip the widget's choice.
             self = .paused(completedReading(at: now))
         case (.running(_, _, .picker(let minutes, _)), .takeBreak):
             self = .onBreak(completedReading(at: now), since: now, planned: .seconds(minutes * 60))
