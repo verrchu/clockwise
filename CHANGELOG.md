@@ -42,9 +42,47 @@
 | [Optional breaks][optional138] | [Dock icon (#139)][i139] | [Main window][dock139] |
 | [Main window][dock139] | [Scroll (#141)][i141] | [Scrolling calendar][scroll141] |
 | [Scrolling calendar][scroll141] | [Restyle (#126)][i126] | [Graphite calendar][glass126] |
-| [Graphite calendar][glass126] | [Zoom (#142)][i142] | **[Timeline zoom][zoom142] (current)** |
+| [Graphite calendar][glass126] | [Zoom (#142)][i142] | [Timeline zoom][zoom142] |
+| [Timeline zoom][zoom142] | [Show work (#150)][i150] | **[Work sessions][timeline150] (current)** |
 
 ## 27 December 2026
+
+### Work sessions on the timeline
+
+[Timeline zoom][zoom142] let you browse an empty day or week. [Issue #150][i150]
+adds work from this Mac to both views. Each block marks one session. Its height follows
+the time grid as you zoom. The running session’s block shows a mint waveform and grows
+to the white current-time line. [Source at `9a5dd6b`][s150]
+
+![Week with overlapping sessions on Thursday and a live mint block on Sunday][c150week]
+
+The sample history includes overlaps to show how equal-width lanes work. Stopwatch still
+tracks one task at a time. Back-to-back sessions can use the same lane. A new session gets
+a small label until it’s tall enough to hold its name. Click a block to see the full task
+name, times and duration. If short sessions are hard to pick separately, one click lists
+them in order.
+
+![Day with Research, Writing and Review side by side above the running session][c150day]
+
+- **Calendar** — The graphite window opens in Week. Use **⌘1** through **⌘4** to switch
+  views, the arrow keys to move and **⌘T** to return to today. Pinch or spread over Day
+  and Week to fit a full day or a single hour. Month and Year still show dates only.
+  Choose **Retry** under the header if work history fails to load.
+- **Window** — **⌘W** closes the calendar and leaves tracking active. Click the Dock icon
+  or choose **Show Main Window** in the menu bar list to reopen it. Turn off **Open main
+  window on launch** in **Settings…** to start with just the timer and both icons.
+- **Timer** — A glass timer follows you across Spaces on each display. Drag each one
+  independently. The local clock sits beside the task name. Hover to read a long name.
+  **Create Task** starts work on the empty timer. The menu bar list adds tasks without
+  starting them. **Play** starts a fresh session and pauses any other task. Session and
+  Task total advance together in `HH:MM:SS`.
+- **Breaks** — The list pauses immediately. The timer offers a pause or a break of
+  5 to 60 minutes. Work continues until confirmation. During a break, a cup appears and
+  blue fills the timer behind Elapsed and Allotted. Work stays paused until **Play**.
+  Turn off **Offer breaks on pause** for an immediate pause.
+- **Storage** — Stopwatch saves locally each active second, on changes and when quitting.
+  **⌘Q** ends work or a break. If saving fails, choose **Retry** or **Quit Without Saving**.
+  The last tracked task returns paused. Breaks and time while the app is quit add no work.
 
 ### Timeline zoom
 
@@ -1296,6 +1334,7 @@ button to start, stop and resume. There was no app to run yet.
 [scroll141]: #scrolling-calendar
 [glass126]: #graphite-calendar
 [zoom142]: #timeline-zoom
+[timeline150]: #work-sessions-on-the-timeline
 [names121]: #long-task-names-on-the-timer
 [calendar122]: #calendar-demo
 [async108]: #background-saves
@@ -1313,6 +1352,8 @@ button to start, stop and resume. There was no app to run yet.
 [c126small]: docs/changelog/issue-126-calendar-small.png
 [c142hour]: docs/changelog/issue-142-calendar-hour.png
 [c142day]: docs/changelog/issue-142-calendar-day.png
+[c150week]: docs/changelog/issue-150-timeline-week.png
+[c150day]: docs/changelog/issue-150-timeline-day.png
 [c121names]: docs/changelog/issue-121-task-names.png
 [c121break]: docs/changelog/issue-121-break.png
 [c122menu]: docs/changelog/issue-122-menu.png
@@ -1360,6 +1401,7 @@ button to start, stop and resume. There was no app to run yet.
 [s141]: https://github.com/verrchu/stopwatch/tree/a3f693ec32a22c94dde90ad9802beb4013e919b2
 [s126]: https://github.com/verrchu/stopwatch/tree/1e8fda4578c6edd976bbe80c1bf940630ca5721a
 [s142]: https://github.com/verrchu/stopwatch/tree/fce083da617e5d807946da1553f215ce4678703e
+[s150]: https://github.com/verrchu/stopwatch/tree/9a5dd6baa8bf88630daf74d31bc904e95a31a299
 [s121]: https://github.com/verrchu/stopwatch/tree/3647d8dc308633e631149cbdc5373d6ea419108c
 [s122]: https://github.com/verrchu/stopwatch/tree/a698fadcc4fc2caed42016ba5b6ffcc9b54af4f4
 [s108]: https://github.com/verrchu/stopwatch/tree/fc95a9b501b040fb7ee7b3760f4c9adb18fdb839
@@ -1406,6 +1448,7 @@ button to start, stop and resume. There was no app to run yet.
 [i141]: https://github.com/verrchu/stopwatch/issues/141
 [i126]: https://github.com/verrchu/stopwatch/issues/126
 [i142]: https://github.com/verrchu/stopwatch/issues/142
+[i150]: https://github.com/verrchu/stopwatch/issues/150
 [i121]: https://github.com/verrchu/stopwatch/issues/121
 [i122]: https://github.com/verrchu/stopwatch/issues/122
 [i108]: https://github.com/verrchu/stopwatch/issues/108
