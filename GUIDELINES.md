@@ -76,24 +76,75 @@ Keep the [issue status](#issue-status) current at each handoff.
 2. **Implement.** Work in the assigned slot, check the change against the issue and
    [update the documentation](#keep-documentation-current). Push the branch and open a PR
    targeting `main` with a summary, verification results and a closing reference such as
-   `Closes #42`. Hand the PR and its head commit SHA to the coordinator.
+   `Closes #42`. When ready for review, [start the PR checks](#manual-pr-checks) and post the
+   run URL and full head commit SHA on the PR. Send the coordinator both links and the SHA.
+   Review can start while the checks run. Share the result on the PR when it arrives.
 3. **Review independently.** The coordinator spawns a separate reviewing agent with the issue, PR
-   and exact head SHA. The reviewer reads the issue and the diff, checks the acceptance criteria
-   and [documentation](#keep-documentation-current), then posts findings on the PR. The reviewer
-   may inspect the same slot read-only while the implementer pauses edits. Confirm that its HEAD
-   matches the revision under review.
-4. **Resolve feedback.** The implementer replies on the PR, fixes findings, reruns checks and
-   pushes updates. The reviewer checks the fixes and the new diff. Repeat until both agents agree
-   on the same revision. Record the reviewer's decision and the implementer's agreement on the PR
+   and exact head SHA. The reviewer verifies the run against that SHA, reads the issue and diff,
+   checks the acceptance criteria and [documentation](#keep-documentation-current), then posts
+   findings on the PR. The reviewer may inspect the same slot read-only while the implementer
+   pauses edits. Confirm that its HEAD matches the revision under review.
+4. **Resolve feedback.** The implementer replies on the PR, fixes findings, pushes updates and
+   repeats the checks and handoff. The reviewer checks each update until both agents agree on the
+   same revision. Record the reviewer's decision and the implementer's agreement on the PR
    with the final SHA. Any later push needs another review.
-5. **Merge.** Once feedback is resolved and required checks pass, the implementer merges the
-   reviewed revision. With GitHub CLI, use `gh pr merge` with `--match-head-commit` set to the
+5. **Merge.** Once feedback is resolved, the implementer confirms that the current PR head is
+   the reviewed revision and merges it. Use `gh pr merge` with `--match-head-commit` set to the
    reviewed SHA and supply a compliant `--subject` and `--body` for a squash or merge commit.
    Verify the merge and issue closure, then return the slot to the coordinator.
 
 When both agents use one GitHub account, identify each role in PR comments. If GitHub prevents
 formal self-approval, the independent reviewer records the decision in a comment on the reviewed
 SHA. Respect branch protection and any required approvals.
+
+## Manual PR checks
+
+**Stopwatch PR checks** is advisory. GitHub allows a merge without a successful run.
+Independent review and agreement on the exact revision still apply.
+
+The [workflow](.github/workflows/pr-checks.yml) checks Swift formatting and runs the full Swift
+suite, including unit, database and [snapshot tests](#visual-regression-tests). Only a manual
+dispatch starts it. Opening a PR, pushing, commenting and merging never trigger a run.
+
+The implementer runs these commands in the assigned worktree. Check that the open PR targets
+`main`, `isCrossRepository` is false and the branch and SHA match the local checkout.
+Run only trusted branches. [Check what the run exposes](#treat-all-project-activity-as-public)
+and keep secrets out of it. Never run untrusted fork code with write access.
+
+```sh
+branch=$(git branch --show-current)
+sha=$(git rev-parse HEAD)
+echo "$branch $sha"
+gh pr view "$branch" --json state,baseRefName,isCrossRepository,headRefName,headRefOid
+```
+
+Once confirmed, dispatch on the PR branch. Find the run ID in the returned URL or list the
+manual runs for that commit.
+
+```sh
+gh workflow run pr-checks.yml --ref "$branch"
+gh run list --workflow pr-checks.yml --event workflow_dispatch --branch "$branch" --commit "$sha"
+```
+
+Replace the example ID with the run ID and watch to completion. The implementer and reviewer
+each verify the result with the last three commands from the PR branch.
+
+```sh
+run=12345678
+gh run watch "$run" --exit-status
+gh run view "$run" --json workflowName,event,headSha,conclusion,url
+gh pr checks --json name,state,link
+gh pr view --json headRefOid
+```
+
+Check that **PR checks** ran via `workflow_dispatch` and that `headSha` matches both
+`headRefOid` and the SHA under review. The **Stopwatch PR checks** commit status links to
+that run. A passing run shows `success` in Actions and `SUCCESS` on the PR.
+
+Inspect failures with `gh run view "$run" --log-failed`. Share the cause and any remaining
+risk with the reviewer. After a push, amend or rebase that changes the SHA, start a fresh run
+and review the new revision. Earlier results stay with the old commit. A comment alone needs
+no rerun.
 
 ## Desktop testing
 
