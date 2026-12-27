@@ -1,7 +1,10 @@
 # Opening Stopwatch from the Dock
 
-**27 December 2026 · [Research #134][study] for [decision #120][decision].** The
-[README](../README.md#the-widget-menu-and-detailed-window) describes the current app.
+**27 December 2026 · [Research #134][study] for [decision #120][decision].**
+This study predates the [Dock and main window change](../CHANGELOG.md#dock-and-main-window).
+Stopwatch now follows the recommendation below. See the
+[current controls](../README.md#the-widget-menu-and-detailed-window)
+and [Settings](../README.md#settings) for instructions.
 
 ## Recommendation
 
@@ -70,15 +73,15 @@ or silently override a quiet start. The last tracked task still returns paused.
 
 ## How this fits AppKit
 
-1. **Keep the app running.** Today [Info.plist](../Info.plist) sets `LSUIElement` and
-   [StopwatchApp](../Sources/Stopwatch/StopwatchApp.swift) requests [accessory][accessory]
-   mode. For a permanent Dock icon, remove both overrides and use the [regular][regular]
-   policy. Keep the status item and [nonactivating panels](../Sources/Stopwatch/TimerPanel.swift).
+1. **Keep the app running.** In the [earlier app][before], `Info.plist` set `LSUIElement`
+   and `StopwatchApp` requested [accessory][accessory] mode. For a permanent Dock icon,
+   remove both overrides and use the [regular][regular] policy. Keep the status item
+   and [nonactivating panels](../Sources/Stopwatch/TimerPanel.swift).
    Return false when AppKit asks [whether to quit after closing the last window][last].
    Keep the existing asynchronous save and shutdown path for Quit.
-2. **Have one owner for the window.** Today [TimerMenu](../Sources/Stopwatch/TimerMenu.swift)
-   creates or restores the calendar. It clears its reference on close, so the next window
-   opens in Week. [CalendarWindow](../Sources/Stopwatch/CalendarWindow.swift) already handles
+2. **Have one owner for the window.** The original `TimerMenu` cleared its calendar
+   reference on close, so the next window opened in Week.
+   [CalendarWindow](../Sources/Stopwatch/CalendarWindow.swift) already handles
    ⌘W and sets [`isReleasedWhenClosed`][release] to false. Keep a strong reference in an
    app-level controller after close for quick reuse. Keep the timer session independent.
 3. **Handle explicit requests.** Send Dock and Finder [reopen events][reopen], menu commands
@@ -108,6 +111,7 @@ calendar stays reachable, the widget stays put and window actions never change t
 session or break. Check that Quit still saves the last readings.
 
 [study]: https://github.com/verrchu/stopwatch/issues/134
+[before]: https://github.com/verrchu/stopwatch/tree/4858da3db612c3372ee6cc870002d26b3434f5de
 [decision]: https://github.com/verrchu/stopwatch/issues/120
 [quit]: https://support.apple.com/guide/mac-help/quit-apps-mchl834d18c2/mac
 [windows]: https://developer.apple.com/design/human-interface-guidelines/windows
