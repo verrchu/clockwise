@@ -39,13 +39,19 @@ struct CalendarDayNumber: View {
 
 struct CalendarBoard: View {
     @ObservedObject var navigation: CalendarNavigation
+    @ObservedObject var source: CalendarHistorySource
     @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
     var body: some View {
-        TimelineView(.everyMinute) { timer in
+        let timeline = navigation.mode == .day || navigation.mode == .week
+        let step: TimeInterval = timeline && source.history.hasLiveSession ? 1 : 60
+        let stamp = Date.now.timeIntervalSinceReferenceDate
+        let start = Date(timeIntervalSinceReferenceDate: floor(stamp / step) * step)
+        TimelineView(.periodic(from: start, by: step)) { timer in
             let calendar = navigation.calendar
             let week = calendar.week(containing: navigation.date)
+            let now = Date.now
             VStack(spacing: 0) {
                 CalendarHeader(navigation: navigation, calendar: calendar, week: week)
                 Rectangle().fill(.white.opacity(0.13)).frame(height: 1)
@@ -54,13 +60,15 @@ struct CalendarBoard: View {
                     CalendarTimeline(
                         navigation: navigation,
                         days: navigation.mode == .day ? [navigation.date] : week,
-                        now: timer.date, calendar: calendar)
+                        now: now, calendar: calendar)
                 case .month:
-                    MonthGrid(navigation: navigation, now: timer.date, calendar: calendar)
+                    MonthGrid(navigation: navigation, now: now, calendar: calendar)
                 case .year:
-                    YearGrid(navigation: navigation, now: timer.date, calendar: calendar)
+                    YearGrid(navigation: navigation, now: now, calendar: calendar)
                 }
             }
+            .environment(\.calendarHistory, source.history)
+            .onChange(of: calendar.startOfDay(for: timer.date)) { source.refreshCalendar() }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             .foregroundStyle(CalendarColors.ink)
             .background {
@@ -73,6 +81,11 @@ struct CalendarBoard: View {
                     .ignoresSafeArea()
             }
         }
+        .onReceive(
+            NotificationCenter.default.publisher(for: .NSSystemTimeZoneDidChange)
+                .merge(with: NotificationCenter.default.publisher(for: .NSSystemClockDidChange))
+                .receive(on: DispatchQueue.main)
+        ) { _ in source.refreshCalendar() }
         .preferredColorScheme(.dark)
         .environment(\.colorScheme, .dark)
     }

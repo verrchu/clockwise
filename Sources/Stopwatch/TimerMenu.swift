@@ -121,7 +121,7 @@ final class TimerMenu: NSObject, NSPopoverDelegate {
         if calendarWindow == nil,
             let screen = popover.contentViewController?.view.window?.screen ?? NSScreen.main
         {
-            let window = CalendarWindow(visibleFrame: screen.visibleFrame)
+            let window = CalendarWindow(visibleFrame: screen.visibleFrame, session: session)
             window.setFrameAutosaveName("StopwatchMainWindow")
             calendarWindow = window
         }

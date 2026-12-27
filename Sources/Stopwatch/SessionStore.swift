@@ -253,6 +253,44 @@ actor SessionStore {
         return saved
     }
 
+    func workHistory(
+        in range: Range<Date>, at now: Date, liveSince: ContinuousClock.Instant? = nil
+    ) async throws -> [WorkSession] {
+        guard !range.isEmpty else { return [] }
+        let projected = WorkSession.projectedStart(at: now, since: liveSince)
+        do {
+            return try await connection().read { db in
+                // If the wall clock moved back past the start, preserve the measured work.
+                // Exact timestamps otherwise keep even subsecond switches adjacent.
+                try WorkSession.fetchAll(
+                    db,
+                    sql: """
+                        WITH work AS (
+                            SELECT id, task_id, started_at, ended_at, elapsed_seconds,
+                                   CASE WHEN ended_at <= started_at THEN started_at + elapsed_seconds
+                                        ELSE ended_at END AS finish
+                            FROM sessions WHERE kind = 'work'
+                        )
+                        SELECT work.*, tasks.name FROM work JOIN tasks ON tasks.id = work.task_id
+                        WHERE (started_at < :upper AND finish > :lower AND finish > started_at)
+                           OR (finish IS NULL AND :lower <= :now
+                               AND CASE WHEN started_at > :now THEN :projected
+                                        ELSE started_at END < :upper)
+                        ORDER BY started_at, work.id
+                        """,
+                    arguments: [
+                        "lower": range.lowerBound.timeIntervalSince1970,
+                        "upper": range.upperBound.timeIntervalSince1970,
+                        "now": now.timeIntervalSince1970,
+                        "projected": projected.timeIntervalSince1970,
+                    ])
+            }
+        } catch {
+            try Task.checkCancellation()
+            throw StorageError(error)
+        }
+    }
+
     func apply(_ event: SessionEvent) async throws {
         let current = active
         active = try await connection().write { db in
