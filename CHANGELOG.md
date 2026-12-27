@@ -37,9 +37,46 @@
 | [GRDB storage][grdb107] | [Save in the background (#108)][i108] | [Background saves][async108] |
 | [Background saves][async108] | [Browse dates (#122)][i122] | [Calendar Demo][calendar122] |
 | [Calendar Demo][calendar122] | [Expand task names (#121)][i121] | [Long task names][names121] |
-| [Long task names][names121] | [Slide the cup (#127)][i127] | **[Sliding break cup][slide127] (current)** |
+| [Long task names][names121] | [Slide the cup (#127)][i127] | [Sliding break cup][slide127] |
+| [Sliding break cup][slide127] | [One-click pause (#138)][i138] | **[Optional breaks][optional138] (current)** |
 
 ## 27 December 2026
+
+### Optional breaks
+
+The [previous timer][slide127] always offered a break when you clicked **Pause**.
+[Issue #138][i138] adds **Offer breaks on pause** to the menu bar list. It starts enabled.
+Turn it off to pause work in one click on any display. Stopwatch remembers your choice on
+this Mac. [Source at `5cc9f3c`][s138]
+
+![Writing in progress with Offer breaks on pause enabled above Calendar Demo][c138on]
+
+Here the switch is off. One click on the timer’s pause bars leaves Writing at three minutes
+this session and 13 minutes in total. Both **Play** buttons can start the next session.
+
+![Writing paused with both readings intact, Play available and the break switch off][c138off]
+
+- **Timer** — A dark glass timer floats on every display across Spaces. Drag each copy
+  independently. A 24-hour clock sits beside the task name. Hover to expand a long name
+  and scroll to see more than four lines.
+- **Tasks** — With no selection, both readings show `--:--:--` and **Play** is disabled.
+  **Create Task** in the timer starts work. The menu bar list adds idle tasks and shows
+  their totals. **Play** starts a fresh session and pauses any other task. Session and
+  Task total tick together in `HH:MM:SS`. **Pause** in the list always pauses immediately.
+- **Choosing a break** — With the switch on, the timer keeps counting while you choose
+  **Back**, **Pause** or **Break**. Set 5 to 60 minutes in five-minute steps and click the
+  small cup to start. Changing the switch preserves open choices, the selected duration
+  and any break underway.
+- **On break** — A steaming cup slides out on the left. **Reduce Motion** skips the slide
+  and keeps the steam still. Elapsed and Allotted replace the work readings. The blue
+  fill stops when full. Elapsed keeps counting until you resume or switch tasks.
+  Breaks add no work.
+- **Calendar Demo** — Open the resizable dark window from the list to browse local dates
+  by day, week, month or year. It shows no tasks or events. Closing it leaves work running.
+- **Saving and quitting** — Stopwatch saves locally each second, on changes and on quit.
+  A failed save offers **Retry** or **Quit Without Saving**. Quit from the menu or the
+  timer and reopen to see your last task paused with its saved readings. Time while
+  closed adds nothing. If you’ve never started a task, the list returns with no selection.
 
 ### Sliding break cup
 
@@ -1091,6 +1128,7 @@ button to start, stop and resume. There was no app to run yet.
 [glass82]: #lighter-glass-in-the-task-menu
 [cup100]: #steaming-cup-during-breaks
 [slide127]: #sliding-break-cup
+[optional138]: #optional-breaks
 [names121]: #long-task-names-on-the-timer
 [calendar122]: #calendar-demo
 [async108]: #background-saves
@@ -1099,6 +1137,8 @@ button to start, stop and resume. There was no app to run yet.
 [study]: research/volume-bubble.md#comparing-c-in-light-mode
 [c127sliding]: docs/changelog/issue-127-sliding.png
 [c127open]: docs/changelog/issue-127-open.png
+[c138on]: docs/changelog/issue-138-breaks-on.png
+[c138off]: docs/changelog/issue-138-breaks-off.png
 [c121names]: docs/changelog/issue-121-task-names.png
 [c121break]: docs/changelog/issue-121-break.png
 [c122menu]: docs/changelog/issue-122-menu.png
@@ -1141,6 +1181,7 @@ button to start, stop and resume. There was no app to run yet.
 [floating]: docs/changelog/pr-6-floating-timer.png
 [glass]: research/images/native-comparison.png
 [s127]: https://github.com/verrchu/stopwatch/tree/29107b8c7a9a6e23f426baa71fb4c6e03328481a
+[s138]: https://github.com/verrchu/stopwatch/tree/5cc9f3caaab9baeed749acfbe3a82431c3446e35
 [s121]: https://github.com/verrchu/stopwatch/tree/3647d8dc308633e631149cbdc5373d6ea419108c
 [s122]: https://github.com/verrchu/stopwatch/tree/a698fadcc4fc2caed42016ba5b6ffcc9b54af4f4
 [s108]: https://github.com/verrchu/stopwatch/tree/fc95a9b501b040fb7ee7b3760f4c9adb18fdb839
@@ -1182,6 +1223,7 @@ button to start, stop and resume. There was no app to run yet.
 [p14]: https://github.com/verrchu/stopwatch/pull/14
 [p6]: https://github.com/verrchu/stopwatch/pull/6
 [i127]: https://github.com/verrchu/stopwatch/issues/127
+[i138]: https://github.com/verrchu/stopwatch/issues/138
 [i121]: https://github.com/verrchu/stopwatch/issues/121
 [i122]: https://github.com/verrchu/stopwatch/issues/122
 [i108]: https://github.com/verrchu/stopwatch/issues/108
