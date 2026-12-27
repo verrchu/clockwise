@@ -23,7 +23,8 @@ final class CalendarWindow: NSWindow {
         titlebarAppearsTransparent = true
         titlebarSeparatorStyle = .none
         appearance = NSAppearance(named: .darkAqua)
-        backgroundColor = NSColor(srgbRed: 0.118, green: 0.118, blue: 0.122, alpha: 1)
+        isOpaque = false
+        backgroundColor = .clear
         collectionBehavior = [.moveToActiveSpace]
         let view = NSHostingView(
             rootView: CalendarBoard(navigation: navigation)

@@ -132,10 +132,6 @@ struct MonthGrid: View {
                 ForEach(dates.prefix(7), id: \.self) { date in
                     Text(date.formatted(calendar.dateStyle.weekday(.abbreviated)))
                         .font(.system(size: 16))
-                        .foregroundStyle(
-                            calendar.isDateInWeekend(date)
-                                ? CalendarColors.quiet : CalendarColors.ink
-                        )
                         .padding(.trailing, 14)
                         .frame(maxWidth: .infinity, alignment: .trailing)
                 }
@@ -164,25 +160,18 @@ struct MonthGrid: View {
     }
 
     private func day(_ date: Date, column: Int) -> some View {
-        let current = calendar.isDate(date, inSameDayAs: now)
         let outside = !calendar.isDate(date, equalTo: navigation.date, toGranularity: .month)
-        let weekend = calendar.isDateInWeekend(date)
         return Button {
             navigation.show(date, in: .day)
         } label: {
-            Text(String(calendar.component(.day, from: date)))
-                .font(.system(size: 16, weight: current ? .semibold : .regular))
-                .foregroundStyle(
-                    current ? Color.white : weekend ? CalendarColors.quiet : CalendarColors.ink
-                )
-                .opacity(outside && !current ? 0.45 : 1)
-                .frame(width: 28, height: 28)
-                .background(current ? CalendarColors.red : .clear, in: Circle())
-                .padding(.top, 5)
-                .padding(.trailing, 8)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
-                .background(weekend ? CalendarColors.weekend : .clear)
-                .contentShape(Rectangle())
+            CalendarDayNumber(
+                date: date, now: now, calendar: calendar, diameter: 28, dimmed: outside
+            )
+            .font(.system(size: 16))
+            .padding(.top, 5)
+            .padding(.trailing, 8)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel(
@@ -235,7 +224,7 @@ struct YearGrid: View {
             } label: {
                 Text(start.formatted(calendar.dateStyle.month(.wide)))
                     .font(.system(size: 19, weight: .semibold))
-                    .foregroundStyle(CalendarColors.red)
+                    .foregroundStyle(CalendarColors.ink)
                     .padding(.leading, 7)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
@@ -268,18 +257,11 @@ struct YearGrid: View {
     }
 
     private func miniatureDay(_ date: Date, size: CGFloat) -> some View {
-        let today = calendar.isDate(date, inSameDayAs: now)
-        let weekend = calendar.isDateInWeekend(date)
-        return Button {
+        Button {
             navigation.show(date, in: .day)
         } label: {
-            Text(String(calendar.component(.day, from: date)))
-                .font(.system(size: 12, weight: today ? .semibold : .medium))
-                .foregroundStyle(
-                    today ? Color.white : weekend ? CalendarColors.quiet : CalendarColors.ink
-                )
-                .frame(width: size, height: size)
-                .background(today ? CalendarColors.red : .clear, in: Circle())
+            CalendarDayNumber(date: date, now: now, calendar: calendar, diameter: size)
+                .font(.system(size: 12, weight: .medium))
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .contentShape(Rectangle())
         }

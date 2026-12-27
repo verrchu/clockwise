@@ -23,17 +23,7 @@ struct CalendarTimeline: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            dayLabels.frame(height: 40)
-            Rectangle().fill(CalendarColors.rule).frame(height: 1)
-            ZStack(alignment: .leading) {
-                columns
-                Text("all-day")
-                    .font(.system(size: 12, weight: .medium))
-                    .foregroundStyle(CalendarColors.quiet)
-                    .frame(width: gutter - 7, alignment: .trailing)
-            }
-            .frame(height: 28)
-            Rectangle().fill(.white.opacity(0.21)).frame(height: 2)
+            dateHeader
             ScrollViewReader { reader in
                 ScrollView(.vertical) {
                     hours
@@ -54,32 +44,39 @@ struct CalendarTimeline: View {
         }
     }
 
+    var dateHeader: some View {
+        VStack(spacing: 0) {
+            dayLabels.frame(height: 52)
+            Rectangle().fill(.white.opacity(0.18)).frame(height: 1)
+        }
+    }
+
     @ViewBuilder private var dayLabels: some View {
         if week {
             HStack(spacing: 0) {
                 Color.clear.frame(width: gutter)
                 ForEach(days, id: \.self) { date in
                     let current = calendar.isDate(date, inSameDayAs: now)
-                    let color =
-                        calendar.isDateInWeekend(date) ? CalendarColors.quiet : CalendarColors.ink
                     Button {
                         navigation.show(date, in: .day)
                     } label: {
-                        HStack(spacing: 3) {
+                        HStack(spacing: 6) {
                             Text(date.formatted(calendar.dateStyle.weekday(.abbreviated)))
-                            Text(String(calendar.component(.day, from: date)))
-                                .fontWeight(current ? .semibold : .regular)
-                                .foregroundStyle(current ? Color.white : color)
-                                .frame(width: 26, height: 26)
-                                .background(current ? CalendarColors.red : .clear, in: Circle())
+                                .textCase(.uppercase)
+                                .font(.system(size: 11, weight: .semibold))
+                                .tracking(0.65)
+                                .foregroundStyle(current ? .white : CalendarColors.quiet)
+                            CalendarDayNumber(
+                                date: date, now: now, calendar: calendar, diameter: 31
+                            )
+                            .font(.system(size: 17))
                         }
-                        .font(.system(size: 16))
-                        .foregroundStyle(color)
-                        .padding(.trailing, 8)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .trailing)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
+                    .accessibilityLabel(
+                        date.formatted(calendar.dateStyle.weekday(.wide).month(.wide).day().year()))
                 }
             }
         } else if let day = days.first {
@@ -94,8 +91,7 @@ struct CalendarTimeline: View {
         HStack(spacing: 0) {
             Color.clear.frame(width: gutter)
             ForEach(days, id: \.self) { date in
-                Rectangle()
-                    .fill(week && calendar.isDateInWeekend(date) ? CalendarColors.weekend : .clear)
+                Color.clear
                     .overlay(alignment: .leading) {
                         if week && date != days.first {
                             Rectangle().fill(CalendarColors.rule).frame(width: 1)
@@ -135,15 +131,15 @@ struct CalendarTimeline: View {
             let hours = calendar.component(.hour, from: now)
             let minutes = calendar.component(.minute, from: now)
             ZStack(alignment: .topLeading) {
-                Rectangle().fill(CalendarColors.red.opacity(0.32))
+                Rectangle().fill(.white.opacity(0.18))
                     .frame(width: space.size.width - gutter + 7, height: 1)
                     .offset(x: gutter - 7, y: y)
-                Rectangle().fill(CalendarColors.red)
+                Rectangle().fill(.white.opacity(0.75))
                     .frame(width: week ? columnWidth : columnWidth + 7, height: 2)
                     .offset(x: x, y: y - 1)
                 if week {
-                    Circle().fill(CalendarColors.red)
-                        .overlay { Circle().stroke(CalendarColors.canvas, lineWidth: 1) }
+                    Circle().fill(Color(white: 0.12))
+                        .overlay { Circle().stroke(.white, lineWidth: 1.5) }
                         .frame(width: 9, height: 9)
                         .offset(x: x - 4.5, y: y - 4.5)
                 }
@@ -152,7 +148,8 @@ struct CalendarTimeline: View {
                     .monospacedDigit()
                     .foregroundStyle(.white)
                     .frame(width: 48, height: 19)
-                    .background(CalendarColors.red, in: Capsule())
+                    .background(CalendarColors.highlight, in: Capsule())
+                    .overlay { Capsule().strokeBorder(.white.opacity(0.68)) }
                     .offset(x: gutter - 55, y: y - 9.5)
             }
         }
