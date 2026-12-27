@@ -396,8 +396,11 @@ imports XCTest. The standalone Command Line Tools still suffice to build and ins
 See [visual regression tests](GUIDELINES.md#visual-regression-tests) for toolchain selection,
 image comparisons and updating references.
 
-When a PR is ready for review, the implementer [starts PR checks](GUIDELINES.md#manual-pr-checks)
-manually on the PR branch. The result is advisory and applies only to the tested commit.
+Skip [manual PR checks](GUIDELINES.md#manual-pr-checks) when the full PR only changes
+documentation or other content that cannot affect the app, build or checks. Otherwise the
+implementer starts them on the PR branch when it is ready for review. The result is advisory
+and applies only to the tested commit. Every PR still gets independent review.
+
 The [workflow](.github/workflows/pr-checks.yml) checks every tracked Swift file against the
 repository formatter settings, then runs the full Swift suite, including database and snapshot
 tests. To match the Apple silicon runner, use a clean checkout with Xcode 27.3 selected.
