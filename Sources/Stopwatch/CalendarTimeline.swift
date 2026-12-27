@@ -6,6 +6,8 @@ struct CalendarTimeline: View {
     let now: Date
     let calendar: Calendar
 
+    @Environment(\.calendarHistory) private var history
+
     private let gutter: CGFloat = 66
     private var week: Bool { days.count > 1 }
 
@@ -14,11 +16,14 @@ struct CalendarTimeline: View {
     }
 
     private var currentTime: CGFloat {
-        CGFloat(calendar.component(.hour, from: now))
-            + CGFloat(calendar.component(.minute, from: now)) / 60
+        TimelineBlock.hour(now, calendar: calendar)
     }
 
     var body: some View {
+        // Read the SwiftUI environment before crossing into the scroll view's NSHostingView.
+        let columnsOfWork = days.map { day in
+            TimelineBlock.arrange(history.sessions(on: day), on: day, calendar: calendar, now: now)
+        }
         VStack(spacing: 0) {
             dateHeader
             TimelineScroll(now: currentTime, returnToNow: navigation.returnToNow) { pinned in
@@ -26,6 +31,15 @@ struct CalendarTimeline: View {
                     let height = area.size.height / 24
                     hours(height: height, pinned: pinned)
                         .background { columns }
+                        .overlay {
+                            HStack(spacing: 0) {
+                                ForEach(columnsOfWork.indices, id: \.self) { i in
+                                    TimelineWork(
+                                        blocks: columnsOfWork[i], calendar: calendar, now: now)
+                                }
+                            }
+                            .padding(.leading, gutter)
+                        }
                         .overlay(alignment: .topLeading) {
                             if let index = currentColumn {
                                 marker(index: index, hour: height).allowsHitTesting(false)

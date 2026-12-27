@@ -55,6 +55,16 @@ struct CalendarBoard: View {
             VStack(spacing: 0) {
                 CalendarHeader(navigation: navigation, calendar: calendar, week: week)
                 Rectangle().fill(.white.opacity(0.13)).frame(height: 1)
+                if source.failed {
+                    HStack(spacing: 12) {
+                        Text("Couldn’t load work history.")
+                        Button("Retry", action: source.retry).controlSize(.small)
+                    }
+                    .font(.system(size: 13, weight: .medium))
+                    .padding(.vertical, 6)
+                    .frame(maxWidth: .infinity)
+                    .background(CalendarColors.highlight)
+                }
                 switch navigation.mode {
                 case .day, .week:
                     CalendarTimeline(
