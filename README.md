@@ -11,7 +11,7 @@ one-click pauses, turn off **Offer breaks on pause** in [Settings](#settings).
 
 ![Writing in progress beside the task list with Show Main Window, Settings and Quit][tasks]
 
-[See the current app](CHANGELOG.md#dock-and-main-window) or
+[See the current app](CHANGELOG.md#scrolling-calendar) or
 [browse the full history](CHANGELOG.md) to compare layouts, controls and behavior over time.
 
 [tasks]: docs/changelog/issue-139-menu.png
@@ -152,6 +152,10 @@ Stopwatch remembers the window’s size and position where they fit on the avail
 - Use the chevrons or the left and right arrow keys to move by one day, week, month or year.
   Choose **Today** or press **⌘T** to return to the current local date.
 - Scroll the hours in Day or Week. A red line marks the current time when today is in view.
+- Scroll up or down in **Month** with a trackpad or mouse wheel. Six weeks slide under
+  fixed weekday labels. You can stop with December and January on screen together.
+  The heading shows the month in the middle of the grid.
+- Scroll up or down in **Year** to move to the previous or next full year.
 - Click a date in Week, Month or Year to open Day. Click a month name in Year to open Month.
 
 The calendar shows local dates and times only. It leaves out tasks, sessions and breaks
@@ -356,6 +360,8 @@ reversal, clicks, drags, placement, local time changes, calendar navigation, hov
 and accessibility settings. Tests check compact and expanded task names, the menu bar icon
 and the blue fill at 1× and 2×. [Window tests](Tests/StopwatchTests/AppWindowTests.swift)
 cover the launch preference, early reopen requests, window bounds and menu commands.
+[Calendar tests](Tests/StopwatchTests/CalendarTests.swift) cover continuous weeks, year
+paging, leap days and repeated changes of scroll direction.
 
 Tests also cover database upgrades, one-second saves, shutdown and recovery. The
 [background save tests](Tests/StopwatchTests/AsyncStorageTests.swift) hold a real write open
