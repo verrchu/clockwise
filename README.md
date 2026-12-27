@@ -396,6 +396,18 @@ imports XCTest. The standalone Command Line Tools still suffice to build and ins
 See [visual regression tests](GUIDELINES.md#visual-regression-tests) for toolchain selection,
 image comparisons and updating references.
 
+The [PR checks workflow](.github/workflows/pr-checks.yml) runs only when started manually.
+It checks every tracked Swift file against the repository formatter settings, then runs the
+full Swift suite, including database and snapshot tests. To match the Apple silicon runner,
+use a clean checkout with Xcode 27.3 selected.
+
+```sh
+./.githooks/pre-commit --all
+swift test --force-resolved-versions
+```
+
+The formatting check reads the Git index, including `Package.swift`, without rewriting files.
+
 Run `swift test` to check task creation from the timer and menu, idle rows, direct pauses,
 competing drafts, name validation, switching, per-task totals,
 fresh sessions, rounding, synchronized ticks, changing the break setting during a choice or
