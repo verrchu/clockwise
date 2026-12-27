@@ -5,26 +5,27 @@ import Testing
 @testable import Stopwatch
 
 @MainActor
-@Test func panelsResizeAfterTheNewBreakStateIsReadable() {
+@Test func panelsResizeAfterTheNewTaskAndBreakStateAreReadable() {
     let session = TimerSession()
     let work = TimerView.size
     let rest = TimerView.breakSize
     var sizes: [CGSize] = []
-    let observation = session.breakChanges.sink { sizes.append(TimerView.size(for: session.timer)) }
+    let observation = session.panelChanges.sink { sizes.append(TimerView.size(for: session.timer)) }
     defer { observation.cancel() }
 
     session.addTask("Writing")
     session.perform(.choose)
     session.perform(.chooseBreak)
     session.perform(.setBreakMinutes(30))
-    #expect(sizes.isEmpty)
+    #expect(sizes == [work])
+    sizes.removeAll()
     session.perform(.takeBreak)
     #expect(session.addIdleTask("Reading"))
     #expect(sizes == [rest])
 
     // A display added mid-break must also start in the expanded layout.
     var joined = [TimerView.size(for: session.timer)]
-    let second = session.breakChanges.sink { joined.append(TimerView.size(for: session.timer)) }
+    let second = session.panelChanges.sink { joined.append(TimerView.size(for: session.timer)) }
     defer { second.cancel() }
     session.selectTask("Reading")
     #expect(sizes == [rest, work])
@@ -36,6 +37,26 @@ import Testing
     session.perform(.start)
     #expect(sizes == [rest, work, rest, work])
     #expect(joined == sizes)
+}
+
+@MainActor
+@Test func switchingBetweenRunningTasksResetsTheOpenTitleOnce() {
+    let session = TimerSession()
+    session.addTask("Prepare quarterly product review for the design team")
+    let next = "Prepare quarterly product review for the engineering team"
+    var changed: [String?] = []
+    let observation = session.panelChanges.sink { changed.append(session.selectedTask) }
+    defer { observation.cancel() }
+
+    #expect(session.addIdleTask(next))
+    session.perform(.choose)
+    session.perform(.back)
+    session.checkpoint(at: .now)
+    #expect(changed.isEmpty)
+    session.selectTask(next)
+    session.selectTask(next)
+    session.perform(.pauseImmediately)
+    #expect(changed == [next])
 }
 
 @MainActor

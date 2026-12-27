@@ -13,6 +13,7 @@ struct TimerPress {
     private var press: (point: CGPoint, timer: Stopwatch, action: Action?)?
     private var dragging = false
     private var forwarding = false
+    var isPressed: Bool { press != nil }
 
     private mutating func adjustBreak(_ minutes: Int) -> Action {
         // Expect the new value on the next event. A different change cancels this gesture.

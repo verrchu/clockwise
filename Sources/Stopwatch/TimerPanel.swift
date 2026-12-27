@@ -24,6 +24,8 @@ struct TimerPlacement {
     var visibleFrame: NSRect
     // Keep an inset in screen points so moving a display does not move its timer within it.
     private var inset = NSPoint(x: 16, y: 16)
+    // The part above the resting panel is temporary, even if dragged while open.
+    private var lift: CGFloat = 0
 
     init(visibleFrame: NSRect) {
         self.visibleFrame = visibleFrame
@@ -32,7 +34,7 @@ struct TimerPlacement {
     func origin(for size: NSSize) -> NSPoint {
         let proposed = NSPoint(
             x: visibleFrame.maxX - size.width - inset.x,
-            y: visibleFrame.maxY - size.height - inset.y
+            y: visibleFrame.maxY - size.height - inset.y + lift
         )
         return clamped(proposed, for: size)
     }
@@ -42,8 +44,20 @@ struct TimerPlacement {
         // Remember the visible position after a drag, even if the pointer went past the Dock.
         let origin = clamped(frame.origin, for: frame.size)
         inset.x = visibleFrame.maxX - (origin.x + frame.width)
-        inset.y = visibleFrame.maxY - (origin.y + frame.height)
+        inset.y = visibleFrame.maxY - (origin.y + frame.height) + lift
         return origin
+    }
+
+    func growsUp(from frame: CGRect, by extra: CGFloat) -> Bool {
+        // Keep the same edge anchored when reversing an unfinished transition.
+        if frame.height > TimerView.size.height { return lift > 0 }
+        return frame.maxY + extra <= visibleFrame.maxY
+    }
+
+    mutating func panelFrame(for compact: CGSize, extra: CGFloat = 0, up: Bool = false) -> CGRect {
+        lift = up ? extra : 0
+        let size = CGSize(width: compact.width, height: compact.height + extra)
+        return CGRect(origin: origin(for: size), size: size)
     }
 
     private func clamped(_ origin: NSPoint, for size: NSSize) -> NSPoint {
@@ -87,7 +101,9 @@ final class TimerPanel: NSPanel, NSWindowDelegate {
     private let editor: FirstTaskEditor
     private var press = TimerPress()
     private var namePanel: TaskNamePanel?
-    private var breakChanges: AnyCancellable?
+    private var panelChanges: AnyCancellable?
+    private var hovering: Bool?
+    private var transition: Task<Void, Never>?
 
     override var canBecomeKey: Bool { false }
 
@@ -109,23 +125,28 @@ final class TimerPanel: NSPanel, NSWindowDelegate {
         isOpaque = false
         hasShadow = false
         isMovable = true
+        acceptsMouseMovedEvents = true
         level = .floating
         hidesOnDeactivate = false
         becomesKeyOnlyIfNeeded = true
         collectionBehavior = [.canJoinAllSpaces, .canJoinAllApplications]
         delegate = self
         editor.editingChanged = { [weak self] in self?.updateKeyboardFocus() }
-        breakChanges = session.breakChanges.sink { [weak self] in
+        view.addTrackingArea(
+            NSTrackingArea(
+                rect: .zero,
+                options: [.inVisibleRect, .activeAlways, .mouseEnteredAndExited, .mouseMoved],
+                owner: self, userInfo: nil))
+        panelChanges = session.panelChanges.sink { [weak self] in
             guard let self else { return }
             press = TimerPress()
-            let size = TimerView.size(for: self.session.timer)
-            // Reuse the right inset. A temporary clamp at the left edge isn't a drag.
-            setFrame(NSRect(origin: placement.origin(for: size), size: size), display: false)
+            resetTitle()
         }
     }
 
     func windowWillClose(_ notification: Notification) {
-        breakChanges?.cancel()
+        transition?.cancel()
+        panelChanges?.cancel()
         editor.perform(.cancel)
         editor.editingChanged = nil
     }
@@ -146,6 +167,19 @@ final class TimerPanel: NSPanel, NSWindowDelegate {
     }
 
     override func sendEvent(_ event: NSEvent) {
+        switch event.type {
+        case .mouseMoved:
+            updateTitle(at: event.locationInWindow)
+        case .mouseEntered, .mouseExited:
+            // Resizing also generates tracking events. Check where the pointer is
+            // relative to the current panel, even if an old tracking area exited.
+            updateTitle(at: mouseLocationOutsideOfEventStream)
+        case .leftMouseDown:
+            // Hold the panel still throughout a click, drag or slider adjustment.
+            transition?.cancel()
+            hovering = nil
+        default: break
+        }
         switch press.handle(event, in: frame, for: session.timer, editing: editor.isEditing) {
         case .forward: super.sendEvent(event)
         case .consume: break
@@ -154,6 +188,52 @@ final class TimerPanel: NSPanel, NSWindowDelegate {
             position()
         case .perform(let action): session.perform(action)
         case .edit(let action): editor.perform(action)
+        }
+        if event.type == .leftMouseUp { updateTitle(at: event.locationInWindow) }
+    }
+
+    private func resetTitle() {
+        transition?.cancel()
+        hovering = nil
+        // Reuse the right inset. A temporary clamp at the left edge isn't a drag.
+        let target = placement.panelFrame(for: TimerView.size(for: session.timer))
+        if frame != target { setFrame(target, display: false) }
+    }
+
+    private func updateTitle(at point: NSPoint) {
+        guard !press.isPressed, let name = session.selectedTask else { return }
+        let inside = TimerShape.titleFrame(in: frame.size).contains(point)
+        guard inside != hovering else { return }
+        hovering = inside
+        transition?.cancel()
+        guard inside || frame.height > TimerView.size.height else { return }
+        transition = Task { [weak self] in
+            do {
+                try await Task.sleep(for: .milliseconds(inside ? 155 : 110))
+                try await self?.resizeTitle(inside ? name : nil)
+            } catch { return }
+        }
+    }
+
+    private func resizeTitle(_ name: String?) async throws {
+        let compact = TimerView.size(for: session.timer)
+        let start = frame.height - compact.height
+        let available = placement.visibleFrame.height - compact.height
+        let end = name.map { TimerTitle(name: $0).growth(available: available) } ?? 0
+        guard start != end else { return }
+        let up = placement.growsUp(from: frame, by: end)
+        let reduceMotion = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+        let began = ContinuousClock.now
+        // Move the real window with the glass. Its frame remains authoritative for
+        // hit testing even if a press interrupts this transition.
+        while !Task.isCancelled {
+            let elapsed = began.duration(to: .now) / .milliseconds(220)
+            let t = reduceMotion ? 1 : min(1, elapsed)
+            let height = (start + (end - start) * t * t * (3 - 2 * t)).rounded()
+            let target = placement.panelFrame(for: compact, extra: height, up: up)
+            if frame != target { setFrame(target, display: true) }
+            if t == 1 { return }
+            try await Task.sleep(for: .milliseconds(16))
         }
     }
 
@@ -167,7 +247,8 @@ final class TimerPanel: NSPanel, NSWindowDelegate {
 
     func updateVisibleFrame(_ visibleFrame: NSRect) {
         placement.visibleFrame = visibleFrame
-        position()
+        resetTitle()
+        updateTitle(at: mouseLocationOutsideOfEventStream)
     }
 
     private func position() {

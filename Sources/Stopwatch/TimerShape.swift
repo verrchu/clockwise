@@ -22,9 +22,19 @@ enum TimerShape {
     private static let headerLeft = margin + headerInset + clockWidth + 1 + 2 * headerSpacing
     private static let headerRight = TimerView.size.width - margin - headerInset
     private static let headerCenter = 1 + headerHeight / 2
+    static let titleWidth = headerRight - headerLeft
+
+    /// The title grows above the controls, in the panel's bottom-left coordinates.
+    static func titleFrame(in size: CGSize) -> CGRect {
+        let bottom = margin + capsule.height
+        return CGRect(
+            x: headerLeft + size.width - TimerView.size.width, y: bottom,
+            width: titleWidth, height: size.height - bottom - 1)
+    }
+
     static let createButton = CGRect(
         x: headerLeft, y: headerCenter - 18,
-        width: headerRight - headerLeft, height: 36)
+        width: titleWidth, height: 36)
     static let editorHeight: CGFloat = 34
     static let editorSpacing: CGFloat = 7
     private static let cancelButton = CGRect(
@@ -61,7 +71,7 @@ enum TimerShape {
             return nil
         }
         let symbol = playInCapsule.offsetBy(
-            dx: margin, dy: TimerView.size.height - margin - capsule.height
+            dx: margin, dy: size.height - margin - capsule.height
         )
         let midY = symbol.midY
         if contains(point, inCapsule: symbol) { return .perform(timer.primaryAction ?? .back) }
@@ -95,7 +105,14 @@ enum TimerShape {
     }
 
     static func contains(windowPoint point: CGPoint, in size: CGSize) -> Bool {
-        enclosure.path(in: CGRect(origin: .zero, size: size)).contains(viewPoint(point, in: size))
+        if size.width == TimerView.breakSize.width && size.height > TimerView.size.height {
+            // The cup stays at its original height beside the bottom of the taller panel.
+            let body = CGRect(x: cupWidth, y: 0, width: TimerView.size.width, height: size.height)
+            return enclosure.path(in: body).contains(point)
+                || enclosure.path(in: CGRect(origin: .zero, size: TimerView.breakSize)).contains(
+                    point)
+        }
+        return enclosure.path(in: CGRect(origin: .zero, size: size)).contains(point)
     }
 
     private static func viewPoint(_ point: CGPoint, in size: CGSize) -> CGPoint {

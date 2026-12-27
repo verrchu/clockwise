@@ -12,7 +12,7 @@ to stop without tracking time away.
 
 ![Writing at 3 minutes this session and 13 total, with Calendar Demo above Quit in the menu][tasks]
 
-[See the current app](CHANGELOG.md#calendar-demo) or
+[See the current app](CHANGELOG.md#long-task-names-on-the-timer) or
 [browse the full history](CHANGELOG.md) to compare layouts, controls and behavior over time.
 
 [tasks]: docs/changelog/issue-122-menu.png
@@ -101,6 +101,22 @@ For example, write for 10 minutes, read for 5 and write for 3 more. The timer sh
 **Writing**, Session `00:03:00` and Task total `00:13:00`. Reading stays at `00:05:00`
 in the menu. See the [original task switching mockups](research/task-switching.md).
 
+## Read a long task name
+
+The timer shows short names on one line beside the clock. Longer names use up to two
+smaller lines, ending in an ellipsis if there’s more to read.
+
+**Hover over the name** to expand the header on that display. The clock stays centered
+beside the larger text. Up to four lines fit at once. For longer names, scroll over the text
+to read the rest. Move the pointer off the name to shrink the header.
+
+The header grows upward when there’s room and downward near the top of the screen.
+You can still drag the name to move the timer, even during a break.
+
+![The two-line task name expands to show “engineering team in Berlin” beside the clock][names]
+
+[names]: docs/changelog/issue-121-task-names.png
+
 ## Calendar Demo
 
 Choose **Calendar Demo** in the menu bar list to open a resizable dark window in **Week**.
@@ -173,8 +189,8 @@ and dark menu bars.
 
 Play, Pause, Back and the small cup beside the slider sit on translucent circles. Break and
 Pause use the same subtle edge highlights on wider buttons. Hovering brightens only enabled
-buttons. With **Reduce Motion** enabled, the highlight changes immediately and the steam
-above the large break cup stays still.
+buttons. With **Reduce Motion** enabled, the highlight changes immediately, the task name
+expands and collapses without animation, and the steam above the large break cup stays still.
 
 If the timer is hard to read over a bright document, drag it to a darker area. You can
 also enable **Increase Contrast** in macOS to darken both the timer and the task menu.
@@ -246,7 +262,7 @@ sleeps, the active work or break timer includes that time. Paused readings stay 
   Disconnecting it removes only that copy. New timers start at the top right.
 - With VoiceOver, each task in the menu has a **Play** or **Pause** button that includes the
   task name. On the timer, choose **Create task** to reach **Task name**, **Start task** and
-  **Cancel new task**. Once a task starts, the round button reports its state, name and
+  **Cancel new task**. Once a task starts, the round button reports its state, full name and
   work times. During a break it also reports **Elapsed** and **Allotted**. While choosing,
   separate Back, Break and Pause buttons share a group with the work readings. Choose
   **Break** to adjust the **Break duration** slider. The small cup announces the selected
@@ -295,9 +311,10 @@ Run `./Tests/install.sh` to check the app icon, installation and updates in a te
 folder without launching Stopwatch. Run `swift test` to check task creation from the timer
 and menu, idle rows, direct pauses, competing drafts, name validation, switching, per-task totals,
 fresh sessions, rounding, synchronized ticks, delayed choices, the break slider and confirmation,
-elapsed and allotted break time, the blue fill at 1× and 2×, clicks, drags, placement, local
-time changes, calendar navigation, the menu bar icon at 1× and 2×, hover highlights and
-accessibility settings.
+elapsed and allotted break time, clicks, drags, placement, local time changes, calendar
+navigation, hover highlights and accessibility settings. Tests check compact and expanded
+task names, the menu bar icon and the blue fill at 1× and 2×.
+
 Tests also cover database upgrades, one-second saves, shutdown and recovery. The
 [background save tests](Tests/StopwatchTests/AsyncStorageTests.swift) hold a real write open
 while the timer advances, switches tasks and quits. They also check slow startup, retries,
