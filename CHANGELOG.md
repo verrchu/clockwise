@@ -52,7 +52,7 @@
 
 [Work sessions on the timeline][timeline150] showed individual sessions in Day and Week.
 [Issue #151][i151] adds daily task totals in Month and shades worked dates in Year.
-[Source at `e462af4`][s151]
+[Source at `e1775f7`][s151]
 
 In **Month**, one colored row combines all sessions for a task on that date. The running
 task stays first, with a mint outline and a **Live** label. Other tasks follow from longest
@@ -62,9 +62,9 @@ four more tasks are out of view. Hover over the date to read every name and dura
 ![December with Calendar UI running on the 27th above Research and Prototype][c151month]
 
 In **Year**, dates turn a deeper blue as work adds up, reaching full intensity at six hours.
-Today keeps its white ring and turns mint while you work. Hover over a date to see how
-much time you worked. A session from 9 AM to 11 AM and another from 10 AM to noon add up
-to three hours here. The shared hour counts once.
+Today keeps its white ring and turns mint while you work. Hover for the day’s total in
+whole minutes. The shade includes partial minutes too. Sessions from 9 AM to 11 AM and
+10 AM to noon add up to three hours here. The shared hour counts once.
 
 ![Year with blue circles behind worked dates and a mint circle inside today’s ring][c151year]
 
@@ -1449,7 +1449,7 @@ button to start, stop and resume. There was no app to run yet.
 [s126]: https://github.com/verrchu/stopwatch/tree/1e8fda4578c6edd976bbe80c1bf940630ca5721a
 [s142]: https://github.com/verrchu/stopwatch/tree/fce083da617e5d807946da1553f215ce4678703e
 [s150]: https://github.com/verrchu/stopwatch/tree/9a5dd6baa8bf88630daf74d31bc904e95a31a299
-[s151]: https://github.com/verrchu/stopwatch/tree/e462af45494134dc897d50ade9c8ca65a7c95247
+[s151]: https://github.com/verrchu/stopwatch/tree/e1775f76f3d7a2dff8e304e2902ea949b7775015
 [s121]: https://github.com/verrchu/stopwatch/tree/3647d8dc308633e631149cbdc5373d6ea419108c
 [s122]: https://github.com/verrchu/stopwatch/tree/a698fadcc4fc2caed42016ba5b6ffcc9b54af4f4
 [s108]: https://github.com/verrchu/stopwatch/tree/fc95a9b501b040fb7ee7b3760f4c9adb18fdb839

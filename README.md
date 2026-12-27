@@ -190,8 +190,9 @@ Hover over a date to see all names and durations, including any hidden behind a 
 and 42 minutes.
 
 **[Year][year-work]** shades dates blue as work adds up, reaching the strongest shade at six
-hours. A mint circle marks work in progress. Hover over a date to see how much time you
-worked. Overlapping time counts once.
+hours. A mint circle marks work in progress. Hover over a date to see the day’s work in
+whole minutes. A session of 90 seconds shows one minute, but all 90 seconds contribute to
+the shade. Overlapping time counts once.
 
 Both views split sessions at local midnight and update live totals every minute. Stopwatch
 reads work from this Mac and never requests access to Apple Calendar. If work history can’t
