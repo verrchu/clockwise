@@ -131,16 +131,10 @@ func scrollingWeeksStayConsecutiveAcrossYearsAndClockChanges(firstWeekday: Int) 
     let start = try #require(calendar.monthGrid(containing: leap).first)
     let rows = CalendarRows(calendar: calendar, unit: .weekOfYear, start: start)
 
-    for direction in [-1, 1] {
-        for step in 0...68 {
-            let index = direction * step
-            #expect(rows.range.contains(index))
-            let first = rows.date(at: index)
-            rows.extend(around: index)
-            #expect(rows.date(at: index) == first)
-            #expect(calendar.component(.weekday, from: first) == firstWeekday)
-            #expect(calendar.component(.hour, from: first) == 0)
-        }
+    for index in -68...68 {
+        let first = rows.date(at: index)
+        #expect(calendar.component(.weekday, from: first) == firstWeekday)
+        #expect(calendar.component(.hour, from: first) == 0)
     }
 
     let days = (-68...68).flatMap { calendar.week(containing: rows.date(at: $0)) }
@@ -148,6 +142,45 @@ func scrollingWeeksStayConsecutiveAcrossYearsAndClockChanges(firstWeekday: Int) 
     let expected = days.indices.compactMap { calendar.date(byAdding: .day, value: $0, to: first) }
     #expect(days == expected)
     #expect(days.contains(leap))
+}
+
+@MainActor
+@Test(arguments: [Calendar.Component.weekOfYear, .year])
+func repeatedReverseScrollingKeepsTheSameDatesInABoundedWindow(
+    unit: Calendar.Component
+) throws {
+    let calendar = try gregorian("America/Los_Angeles")
+    let december = try calendar.day(2028, 12, 1)
+    let start = try #require(calendar.dateInterval(of: unit, for: december)?.start)
+    let rows = CalendarRows(calendar: calendar, unit: unit, start: start)
+    let initialRange = rows.range
+    let visible = unit == .year ? 1 : 6
+    var traversed = 0
+
+    // Move by a full viewport each time. Cross the original bounds repeatedly
+    // and reverse direction while the current viewport straddles a boundary.
+    for direction in [1, -1, -1, 1] {
+        for _ in 0..<60 {
+            let next = try #require(rows.first) + visible * direction
+            rows.first = next
+            traversed += visible * direction
+            let expected = try #require(calendar.date(byAdding: unit, value: traversed, to: start))
+            let before = (next..<(next + visible)).map(rows.date)
+            #expect(before.first == expected)
+
+            rows.recenterIfNeeded()
+            let top = try #require(rows.first)
+            let indices = top..<(top + visible)
+            #expect(rows.range == initialRange)
+            #expect(indices.allSatisfy(rows.range.contains))
+            #expect(indices.map(rows.date) == before)
+
+            // No movement on a second idle callback without new input.
+            rows.recenterIfNeeded()
+            #expect(rows.first == top)
+            #expect(rows.date(at: top) == expected)
+        }
+    }
 }
 
 @MainActor
@@ -232,4 +265,19 @@ func todayResetsTheOverviewEvenIfItsHeadingIsUnchanged(mode: CalendarMode) throw
     navigation.today()
     #expect(navigation.overviewRevision != afterToday)
     #expect(navigation.mode == mode)
+}
+
+@Test(arguments: [CGFloat(532), 636, 801.5])
+func yearScrollingSettlesOnOneWholePageInEitherDirection(height: CGFloat) {
+    let current = height * 52
+    for direction: CGFloat in [-1, 1] {
+        let nudge = YearPaging.landing(
+            from: current, toward: current + direction * height * 0.1, height: height)
+        #expect(nudge == current)
+        for fraction: CGFloat in [0.2, 0.5, 1, 3.2] {
+            let landing = YearPaging.landing(
+                from: current, toward: current + direction * height * fraction, height: height)
+            #expect(landing == current + direction * height)
+        }
+    }
 }
