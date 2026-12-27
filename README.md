@@ -7,12 +7,12 @@ Both times appear side by side in large `HH:MM:SS` digits below the task name an
 Reopen Stopwatch to see your last task paused with both readings intact.
 
 Choose **Break** to plan 5 to 60 minutes away. Click the small cup to start the break.
-A large steaming cup appears beside the elapsed and allotted times. Choose **Pause**
+A large steaming cup slides out beside the elapsed and allotted times. Choose **Pause**
 to stop without tracking time away.
 
 ![Writing at 3 minutes this session and 13 total, with Calendar Demo above Quit in the menu][tasks]
 
-[See the current app](CHANGELOG.md#long-task-names-on-the-timer) or
+[See the current app](CHANGELOG.md#sliding-break-cup) or
 [browse the full history](CHANGELOG.md) to compare layouts, controls and behavior over time.
 
 [tasks]: docs/changelog/issue-122-menu.png
@@ -189,8 +189,9 @@ and dark menu bars.
 
 Play, Pause, Back and the small cup beside the slider sit on translucent circles. Break and
 Pause use the same subtle edge highlights on wider buttons. Hovering brightens only enabled
-buttons. With **Reduce Motion** enabled, the highlight changes immediately, the task name
-expands and collapses without animation, and the steam above the large break cup stays still.
+buttons. With **Reduce Motion** enabled, highlights change immediately and the header
+resizes without animation. The break cup appears and disappears without sliding, and the
+steam stays still.
 
 If the timer is hard to read over a bright document, drag it to a darker area. You can
 also enable **Increase Contrast** in macOS to darken both the timer and the task menu.
@@ -220,17 +221,20 @@ Click the **white cup beside Back** to freeze both work readings and start the b
 **Back** from either screen returns directly to your running session. Pausing or switching
 tasks from the list discards an unconfirmed selection.
 
-The glass extends to the left with a large white cup as soon as the break starts.
-**Elapsed** counts up from `00:00:00` and **Allotted** shows the duration you chose.
-Both use `HH:MM:SS`, so 60 minutes appears as `01:00:00`. Blue fills the inner capsule
-from left to right, flowing around the circle of the **Play** button.
+The readings switch immediately as the glass and large white cup slide out together
+to the left over 240 milliseconds. **Elapsed** counts up from `00:00:00` and **Allotted**
+shows the duration you chose. Both use `HH:MM:SS`, so 60 minutes appears as `01:00:00`.
+Blue fills the inner capsule from left to right, flowing around the **Play** button.
 
 ![Five seconds into an hour-long break with a large white cup on the left][break-cup]
 
 When the blue fill reaches the right edge, it stays full and Elapsed keeps counting.
 There’s no alert or automatic restart. After a pause or at any point in a break, click
-**Play** to start a **new session** at zero. The cup disappears and Task total continues
-from its frozen value. Time away never counts toward work.
+**Play** to start a **new session** at zero. Task total continues from its frozen value.
+Time away never counts toward work.
+
+When you resume or switch tasks, the cup slides back behind the timer. Click **Play**
+while the cup is sliding out and it reverses from that point.
 
 [picker]: docs/changelog/issue-75-break-picker.png
 [break-cup]: docs/changelog/issue-100-break.png
@@ -257,7 +261,8 @@ sleeps, the active work or break timer includes that time. Paused readings stay 
 - Each copy keeps its position across apps and Spaces. The break cup adds 92 points on
   the left. Near the left edge, the timer shifts right just enough to fit. It returns
   when the break ends unless you moved it. Dragging the large cup moves that copy.
-  Clicking the large cup leaves the break running.
+  Clicking the large cup leaves the break running. A press or drag holds the slide in
+  place until you release.
 - Connect another display in extended mode to see the same task and readings there.
   Disconnecting it removes only that copy. New timers start at the top right.
 - With VoiceOver, each task in the menu has a **Play** or **Pause** button that includes the
@@ -311,9 +316,9 @@ Run `./Tests/install.sh` to check the app icon, installation and updates in a te
 folder without launching Stopwatch. Run `swift test` to check task creation from the timer
 and menu, idle rows, direct pauses, competing drafts, name validation, switching, per-task totals,
 fresh sessions, rounding, synchronized ticks, delayed choices, the break slider and confirmation,
-elapsed and allotted break time, clicks, drags, placement, local time changes, calendar
-navigation, hover highlights and accessibility settings. Tests check compact and expanded
-task names, the menu bar icon and the blue fill at 1× and 2×.
+elapsed and allotted break time, the cup slide and its reversal, clicks, drags, placement,
+local time changes, calendar navigation, hover highlights and accessibility settings. Tests
+check compact and expanded task names, the menu bar icon and the blue fill at 1× and 2×.
 
 Tests also cover database upgrades, one-second saves, shutdown and recovery. The
 [background save tests](Tests/StopwatchTests/AsyncStorageTests.swift) hold a real write open

@@ -104,6 +104,9 @@ final class TimerPanel: NSPanel, NSWindowDelegate {
     private var panelChanges: AnyCancellable?
     private var hovering: Bool?
     private var transition: Task<Void, Never>?
+    private var slide: BreakSlide
+    private var cupLink: CADisplayLink?
+    private var cupSample = ContinuousClock.now
 
     override var canBecomeKey: Bool { false }
 
@@ -115,7 +118,8 @@ final class TimerPanel: NSPanel, NSWindowDelegate {
         editor = timer.editor
         let view = TimerHostingView(rootView: timer)
         view.sizingOptions = []
-        let size = TimerView.size(for: session.timer)
+        slide = BreakSlide(onBreak: session.timer.breakStart != nil)
+        let size = slide.size
         super.init(
             contentRect: NSRect(origin: placement.origin(for: size), size: size),
             styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
@@ -137,15 +141,22 @@ final class TimerPanel: NSPanel, NSWindowDelegate {
                 rect: .zero,
                 options: [.inVisibleRect, .activeAlways, .mouseEnteredAndExited, .mouseMoved],
                 owner: self, userInfo: nil))
+        var title = session.selectedTask
         panelChanges = session.panelChanges.sink { [weak self] in
             guard let self else { return }
             press = TimerPress()
-            resetTitle()
+            if title != self.session.selectedTask {
+                title = self.session.selectedTask
+                resetTitle()
+            }
+            updateCup()
+            updateTitle(at: mouseLocationOutsideOfEventStream)
         }
     }
 
     func windowWillClose(_ notification: Notification) {
         transition?.cancel()
+        stopCup()
         panelChanges?.cancel()
         editor.perform(.cancel)
         editor.editingChanged = nil
@@ -180,6 +191,7 @@ final class TimerPanel: NSPanel, NSWindowDelegate {
             hovering = nil
         default: break
         }
+        let held = press.isPressed
         switch press.handle(event, in: frame, for: session.timer, editing: editor.isEditing) {
         case .forward: super.sendEvent(event)
         case .consume: break
@@ -189,14 +201,50 @@ final class TimerPanel: NSPanel, NSWindowDelegate {
         case .perform(let action): session.perform(action)
         case .edit(let action): editor.perform(action)
         }
+        if held != press.isPressed { updateCup() }
         if event.type == .leftMouseUp { updateTitle(at: event.locationInWindow) }
+    }
+
+    private func updateCup() {
+        cupSample = .now
+        if press.isPressed || advanceCup(by: .zero) {
+            stopCup()
+        } else if cupLink == nil {
+            let link = displayLink(target: self, selector: #selector(stepCup))
+            cupLink = link
+            link.add(to: .main, forMode: .common)
+        }
+    }
+
+    private func stopCup() {
+        cupLink?.invalidate()
+        cupLink = nil
+    }
+
+    @objc private func stepCup(_ link: CADisplayLink) {
+        let now = ContinuousClock.now
+        let delta = cupSample.duration(to: now)
+        cupSample = now
+        if advanceCup(by: delta) { stopCup() }
+    }
+
+    private func advanceCup(by delta: Duration) -> Bool {
+        let finished = slide.advance(
+            by: delta, onBreak: session.timer.breakStart != nil,
+            reduceMotion: NSWorkspace.shared.accessibilityDisplayShouldReduceMotion)
+        // The title can change height between frames. Leave its current lift intact.
+        let size = CGSize(width: slide.size.width, height: frame.height)
+        if frame.size != size {
+            setFrame(CGRect(origin: placement.origin(for: size), size: size), display: true)
+        }
+        return finished
     }
 
     private func resetTitle() {
         transition?.cancel()
         hovering = nil
         // Reuse the right inset. A temporary clamp at the left edge isn't a drag.
-        let target = placement.panelFrame(for: TimerView.size(for: session.timer))
+        let target = placement.panelFrame(for: slide.size)
         if frame != target { setFrame(target, display: false) }
     }
 
@@ -216,9 +264,8 @@ final class TimerPanel: NSPanel, NSWindowDelegate {
     }
 
     private func resizeTitle(_ name: String?) async throws {
-        let compact = TimerView.size(for: session.timer)
-        let start = frame.height - compact.height
-        let available = placement.visibleFrame.height - compact.height
+        let start = frame.height - TimerView.size.height
+        let available = placement.visibleFrame.height - TimerView.size.height
         let end = name.map { TimerTitle(name: $0).growth(available: available) } ?? 0
         guard start != end else { return }
         let up = placement.growsUp(from: frame, by: end)
@@ -230,7 +277,7 @@ final class TimerPanel: NSPanel, NSWindowDelegate {
             let elapsed = began.duration(to: .now) / .milliseconds(220)
             let t = reduceMotion ? 1 : min(1, elapsed)
             let height = (start + (end - start) * t * t * (3 - 2 * t)).rounded()
-            let target = placement.panelFrame(for: compact, extra: height, up: up)
+            let target = placement.panelFrame(for: slide.size, extra: height, up: up)
             if frame != target { setFrame(target, display: true) }
             if t == 1 { return }
             try await Task.sleep(for: .milliseconds(16))

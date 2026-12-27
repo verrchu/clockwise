@@ -220,10 +220,12 @@ struct TimerView: View {
         .padding([.horizontal, .bottom], TimerShape.margin)
         .padding(.top, 1)
         .modifier(TimerGlass(shape: TimerShape.enclosure))
-        .padding(.leading, status.breakTime == nil ? 0 : TimerShape.cupWidth)
-        .background(alignment: .bottomLeading) {
-            if status.breakTime != nil { BreakCup() }
-        }
+        // The panel keeps moving after the readings and controls switch.
+        .frame(
+            minWidth: Self.size.width, idealWidth: Self.size(for: session.timer).width,
+            maxWidth: Self.breakSize.width, alignment: .trailing
+        )
+        .background { BreakCup() }
         .foregroundStyle(.white)
         .contentShape(TimerShape.enclosure)
         // Keep the visual columns aligned with the panel's left-to-right pointer targets.

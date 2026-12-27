@@ -538,3 +538,42 @@ func firstTaskButtonsSupportDragsAndRejectStaleReleases(x: Int, editing: Bool) t
     #expect(press.handle(down, in: bounds, for: .ready, editing: editing) == .consume)
     #expect(press.handle(up, in: bounds, for: running, editing: false) == .consume)
 }
+
+@Test(arguments: [12, 46, 81] as [CGFloat], [0, 72] as [CGFloat])
+func partialCupKeepsPlaybackAndDraggingAtTheirVisiblePositions(extra: CGFloat, height: CGFloat)
+    throws
+{
+    let frame = CGRect(x: 0, y: 0, width: 484 + extra, height: 140 + height)
+    var press = TimerPress()
+    for (timer, action) in [(onBreak, Stopwatch.Action.start), (running, .choose)] {
+        let down = try mouse(.leftMouseDown, extra + 44, 48)
+        let up = try mouse(.leftMouseUp, extra + 44, 48)
+        #expect(press.handle(down, in: frame, for: timer) == .consume)
+        #expect(press.handle(up, in: frame, for: timer) == .perform(action))
+
+        let cup = try mouse(.leftMouseDown, extra / 2, 70)
+        let drag = try mouse(.leftMouseDragged, extra / 2 + 11, 70)
+        #expect(press.handle(cup, in: frame, for: timer) == .consume)
+        #expect(press.handle(drag, in: frame, for: timer) == .drag(frame.offsetBy(dx: 11, dy: 0)))
+        #expect(press.handle(up, in: frame, for: timer) == .consume)
+    }
+    if height > 0 {
+        let clear = CGPoint(x: extra / 2, y: 160)
+        #expect(!TimerShape.contains(windowPoint: clear, in: frame.size))
+    }
+}
+
+@Test func rapidlyReopeningThePickerMeasuresDragsFromTheVisibleScale() throws {
+    let frame = CGRect(x: 0, y: 0, width: 530, height: 140)
+    var timer = picking
+    var press = TimerPress()
+    for (type, x, minutes) in [
+        (NSEvent.EventType.leftMouseDown, 238.5, 30),
+        (.leftMouseDragged, 208.5, 20),
+        (.leftMouseUp, 178.5, 10),
+    ] {
+        let event = try mouse(type, x + 46, 48)
+        #expect(press.handle(event, in: frame, for: timer) == .perform(.setBreakMinutes(minutes)))
+        timer.perform(.setBreakMinutes(minutes))
+    }
+}

@@ -1,8 +1,35 @@
 import SwiftUI
 
+/// Track elapsed time separately from the rounded frame so a reversal retraces the same curve.
+struct BreakSlide {
+    private static let duration: Duration = .milliseconds(240)
+    private var elapsed: Duration
+
+    init(onBreak: Bool) {
+        elapsed = onBreak ? Self.duration : .zero
+    }
+
+    var size: CGSize {
+        let t = elapsed / Self.duration
+        let extra = (TimerShape.cupWidth * t * t * (3 - 2 * t)).rounded()
+        return CGSize(width: TimerView.size.width + extra, height: TimerView.size.height)
+    }
+
+    /// Return true when the panel has reached the requested endpoint.
+    mutating func advance(by delta: Duration, onBreak: Bool, reduceMotion: Bool) -> Bool {
+        let step = reduceMotion ? Self.duration : delta
+        if onBreak {
+            elapsed = min(Self.duration, elapsed + step)
+            return elapsed == Self.duration
+        }
+        elapsed = max(.zero, elapsed - step)
+        return elapsed == .zero
+    }
+}
+
 /// Extend the glass only on the left. A second layer under the readings changes their tint.
 struct BreakCup: View {
-    private struct ExposedGlass: Shape {
+    struct ExposedGlass: Shape {
         func path(in rect: CGRect) -> Path {
             var path = Path(rect)
             let timer = CGRect(
@@ -14,6 +41,24 @@ struct BreakCup: View {
     }
 
     var body: some View {
+        GeometryReader { area in
+            if area.size.width > TimerView.size.width {
+                cup
+                    // Carry the glass and cup together behind the main timer.
+                    .frame(width: TimerShape.cupWidth + 112, alignment: .leading)
+                    .modifier(TimerGlass(shape: TimerShape.enclosure))
+                    .clipShape(TimerShape.enclosure)
+                    .frame(
+                        width: area.size.width, height: area.size.height, alignment: .bottomLeading
+                    )
+                    .clipShape(ExposedGlass(), style: FillStyle(eoFill: true))
+            }
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+
+    private var cup: some View {
         VStack(spacing: 0) {
             Steam()
                 .frame(width: 42, height: 20)
@@ -28,14 +73,6 @@ struct BreakCup: View {
         .shadow(color: .black.opacity(0.26), radius: 1.8, y: 1)
         .frame(width: TimerShape.cupWidth, height: TimerView.size.height)
         .offset(x: 2)
-        // Extend beyond both rounded corners before cutting out the original timer.
-        .frame(width: TimerShape.cupWidth + 112, alignment: .leading)
-        .modifier(TimerGlass(shape: TimerShape.enclosure))
-        .clipShape(TimerShape.enclosure)
-        .frame(width: TimerView.breakSize.width, alignment: .leading)
-        .clipShape(ExposedGlass(), style: FillStyle(eoFill: true))
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
     }
 }
 

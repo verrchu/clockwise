@@ -105,12 +105,13 @@ enum TimerShape {
     }
 
     static func contains(windowPoint point: CGPoint, in size: CGSize) -> Bool {
-        if size.width == TimerView.breakSize.width && size.height > TimerView.size.height {
-            // The cup stays at its original height beside the bottom of the taller panel.
-            let body = CGRect(x: cupWidth, y: 0, width: TimerView.size.width, height: size.height)
+        let extra = size.width - TimerView.size.width
+        if extra > 0 && size.height > TimerView.size.height {
+            // The cup stays beside the bottom of the taller panel as it slides.
+            let body = CGRect(x: extra, y: 0, width: TimerView.size.width, height: size.height)
+            let base = CGRect(x: 0, y: 0, width: size.width, height: TimerView.size.height)
             return enclosure.path(in: body).contains(point)
-                || enclosure.path(in: CGRect(origin: .zero, size: TimerView.breakSize)).contains(
-                    point)
+                || enclosure.path(in: base).contains(point)
         }
         return enclosure.path(in: CGRect(origin: .zero, size: size)).contains(point)
     }
