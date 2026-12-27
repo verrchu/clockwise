@@ -3,9 +3,12 @@ import SwiftUI
 final class CalendarWindow: NSWindow {
     let navigation = CalendarNavigation()
 
+    private static func minimumSize(in area: NSRect) -> NSSize {
+        NSSize(width: min(970, area.width), height: min(632, area.height))
+    }
+
     init(visibleFrame: NSRect) {
-        let minimum = NSSize(
-            width: min(970, visibleFrame.width), height: min(632, visibleFrame.height))
+        let minimum = Self.minimumSize(in: visibleFrame)
         let size = NSSize(
             width: max(minimum.width, min(1170, visibleFrame.width - 36)),
             height: max(minimum.height, min(736, visibleFrame.height - 40)))
@@ -14,7 +17,8 @@ final class CalendarWindow: NSWindow {
             styleMask: [.titled, .closable, .resizable, .miniaturizable, .fullSizeContentView],
             backing: .buffered, defer: false)
         isReleasedWhenClosed = false
-        title = "Stopwatch — Calendar Demo"
+        isRestorable = false
+        title = "Stopwatch — Calendar"
         titleVisibility = .hidden
         titlebarAppearsTransparent = true
         titlebarSeparatorStyle = .none
@@ -35,9 +39,27 @@ final class CalendarWindow: NSWindow {
                 y: floor(visibleFrame.midY - frame.height / 2)))
     }
 
+    // The saved display may be smaller or disconnected when the window opens again.
+    func fitToScreen() {
+        guard !isVisible, let area = (screen ?? NSScreen.main)?.visibleFrame else { return }
+        minSize = Self.minimumSize(in: area)
+        let fitted = Self.fittedFrame(frame, in: area)
+        if fitted != frame { setFrame(fitted, display: false) }
+    }
+
+    static func fittedFrame(_ proposed: NSRect, in area: NSRect) -> NSRect {
+        let minimum = minimumSize(in: area)
+        let width = min(area.width, max(minimum.width, proposed.width))
+        let height = min(area.height, max(minimum.height, proposed.height))
+        return NSRect(
+            x: max(area.minX, min(proposed.minX, area.maxX - width)),
+            y: max(area.minY, min(proposed.minY, area.maxY - height)),
+            width: width, height: height)
+    }
+
     override func cancelOperation(_ sender: Any?) { performClose(nil) }
 
-    // Keep shortcuts inside this window. The task editor uses the app's editing menu.
+    // Keep calendar shortcuts inside this window.
     override func performKeyEquivalent(with event: NSEvent) -> Bool {
         let modifiers = event.modifierFlags.intersection([.command, .option, .control, .shift])
         if modifiers == .command, let key = event.charactersIgnoringModifiers?.lowercased() {

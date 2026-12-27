@@ -30,7 +30,7 @@ import Testing
 
 @MainActor
 @Test func taskNameEditingCommandsTargetTheFirstResponder() throws {
-    let main = TimerMenu.editingMenu()
+    let main = TimerMenu(session: TimerSession()).mainMenu()
     let edit = try #require(main.item(withTitle: "Edit")?.submenu)
     for (key, selector) in [
         ("a", #selector(NSText.selectAll(_:))), ("x", #selector(NSText.cut(_:))),
@@ -50,7 +50,8 @@ import Testing
     let panel = TimerView(session: session, clock: clock)
     let external = TimerView(session: session, clock: clock)
     var closes = 0
-    let menu = TaskMenuView(session: session, showCalendar: {}, dismiss: { closes += 1 })
+    let menu = TaskMenuView(
+        session: session, showMainWindow: {}, showSettings: {}, dismiss: { closes += 1 })
     #expect(session.addIdleTask("Writing"))
     #expect(session.addIdleTask("Reading"))
     menu.select("Writing")
@@ -118,8 +119,11 @@ import Testing
     let clock = WallClock()
     let session = TimerSession()
     func menuSize() -> CGSize {
-        NSHostingView(rootView: TaskMenuView(session: session, showCalendar: {}, dismiss: {}))
-            .fittingSize
+        NSHostingView(
+            rootView: TaskMenuView(
+                session: session, showMainWindow: {}, showSettings: {}, dismiss: {})
+        )
+        .fittingSize
     }
     let empty = menuSize()
     #expect(empty.width == 356)
@@ -149,7 +153,7 @@ import Testing
 @Test(arguments: [false, true])
 func menuSwitchOrPauseDiscardsAnUnconfirmedBreak(pause: Bool) {
     let session = TimerSession()
-    let menu = TaskMenuView(session: session, showCalendar: {}, dismiss: {})
+    let menu = TaskMenuView(session: session, showMainWindow: {}, showSettings: {}, dismiss: {})
     session.addTask("Writing")
     #expect(session.addIdleTask("Reading"))
     session.perform(.choose)

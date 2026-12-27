@@ -85,6 +85,7 @@ private final class TaskNamePanel: NSPanel {
         isOpaque = false
         hasShadow = false
         isReleasedWhenClosed = false
+        isRestorable = false
         animationBehavior = .none
         isExcludedFromWindowsMenu = true
         isMovable = false
@@ -128,6 +129,8 @@ final class TimerPanel: NSPanel, NSWindowDelegate {
         backgroundColor = .clear
         isOpaque = false
         hasShadow = false
+        isRestorable = false
+        isExcludedFromWindowsMenu = true
         isMovable = true
         acceptsMouseMovedEvents = true
         level = .floating

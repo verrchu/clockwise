@@ -10,11 +10,16 @@ final class StopwatchApp: NSObject, NSApplicationDelegate {
     private var statusItem: NSStatusItem?
     private var startup: Task<Void, Never>?
     private var quitting = false
+    private(set) var showMainWindowWhenReady: Bool
+
+    init(defaults: UserDefaults = .standard) {
+        showMainWindowWhenReady = defaults.object(forKey: SettingsView.launchKey) as? Bool ?? true
+        super.init()
+    }
 
     static func main() {
         let app = NSApplication.shared
         let delegate = StopwatchApp()
-        app.setActivationPolicy(.accessory)
         app.delegate = delegate
         withExtendedLifetime(delegate) { app.run() }
     }
@@ -26,15 +31,34 @@ final class StopwatchApp: NSObject, NSApplicationDelegate {
                 self.session = session
                 guard !quitting else { return }
                 session.retrySave = { [weak self] in self?.retrySave() ?? false }
-                menu = TimerMenu(session: session)
-                statusItem = menu?.install()
+                let menu = TimerMenu(session: session)
+                self.menu = menu
+                statusItem = menu.install()
                 updatePanels()
+                if showMainWindowWhenReady { menu.showMainWindow() }
             } catch {
                 guard !quitting else { return }
                 showOpenError(error as? StorageError ?? .unavailable)
                 requestQuit()
             }
         }
+    }
+
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
+        false
+    }
+
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
+        // Settings or a minimized calendar can make hasVisibleWindows true. Only an
+        // explicit reopen request should bring back a window closed with Command-W.
+        guard !quitting else { return false }
+        if let menu {
+            menu.showMainWindow()
+        } else {
+            // A Dock click during database startup takes precedence over a quiet launch.
+            showMainWindowWhenReady = true
+        }
+        return false
     }
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {

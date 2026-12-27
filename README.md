@@ -4,17 +4,17 @@ Track one task at a time without leaving the app or desktop you’re working in.
 shows how long you’ve worked since the last start. **Task total** adds up the selected
 task’s work across launches, including the session in progress. Each task has its own total.
 Both times appear side by side in large `HH:MM:SS` digits below the task name and local time.
-Reopen Stopwatch to see your last task paused with both readings intact.
+After you quit and launch Stopwatch again, your last task returns paused with both readings intact.
 
 Click **Pause** on the timer to pause work or plan a break of 5 to 60 minutes. For
-one-click pauses, turn off **Offer breaks on pause** in the menu bar list.
+one-click pauses, turn off **Offer breaks on pause** in [Settings](#settings).
 
-![Writing at 3 minutes this session and 13 total, with Offer breaks on pause enabled][tasks]
+![Writing in progress beside the task list with Show Main Window, Settings and Quit][tasks]
 
-[See the current app](CHANGELOG.md#optional-breaks) or
+[See the current app](CHANGELOG.md#dock-and-main-window) or
 [browse the full history](CHANGELOG.md) to compare layouts, controls and behavior over time.
 
-[tasks]: docs/changelog/issue-138-breaks-on.png
+[tasks]: docs/changelog/issue-139-menu.png
 
 ## Product commitments
 
@@ -28,15 +28,35 @@ one-click pauses, turn off **Offer breaks on pause** in the menu bar list.
 
 ## The widget, menu and detailed window
 
-Stopwatch has three parts. The first two appear when you launch the app.
+Stopwatch stays in the Dock and the menu bar while it runs.
 
 - **Floating widget** — The Liquid Glass timer starts near the top right of each
   display and follows you across Spaces. Use it to start a session, pause or take a break.
 - **Menu bar icon** — Click the single-color rings and beam to
-  [create or switch tasks](#start-or-switch-tasks), check totals, open the detailed window
-  or quit.
-- **Detailed window** — Choose [Calendar Demo](#calendar-demo) in the menu bar list to
-  browse an empty calendar. Closing it with **⌘W** leaves the timer running.
+  [create or switch tasks](#start-or-switch-tasks), check totals, show the main window,
+  open Settings or quit.
+- **Main window** — The [empty calendar](#calendar) opens at launch by default. Close it
+  with **⌘W** or the red close button and keep tracking with the widget.
+
+Click the running app’s Dock icon, reopen it in Finder or choose **Show Main Window** in
+the task list or **Window** menu. Each brings back the same window, even if you minimized
+it or hid Stopwatch. Switching apps with **⌘Tab** leaves a closed window closed.
+
+## Settings
+
+Choose **Settings…** in the task list or **Stopwatch → Settings…** in the application menu.
+With Stopwatch in front, you can also press **Command-comma**. Both switches start on and
+Stopwatch remembers each choice on this Mac.
+
+- **Open main window on launch** — Turn this off to start with just the timer and both
+  icons. It takes effect the next time you launch Stopwatch after quitting. You can always
+  open the calendar from the Dock. This setting doesn’t start Stopwatch at login.
+- **Offer breaks on pause** — Turn this off to [pause in one click](#start-take-a-break-or-pause)
+  on the widget. The task list always pauses work immediately.
+
+![Settings with independent switches for opening the main window and offering breaks][settings]
+
+[settings]: docs/changelog/issue-139-settings.png
 
 ## Run the timer
 
@@ -59,13 +79,8 @@ opens or quits Stopwatch.
 In Finder, choose **Go → Home** and open **Applications**. Look for **Stopwatch**, with a
 mint beam crossing two rings on a dark blue square. Double-click it to open the timer.
 
-The calendar stays closed until you choose **Calendar Demo** in the menu bar list.
-Stopwatch currently runs without a Dock icon, even with the calendar open. You can drag
-the app from Finder to the Dock to pin a shortcut. A running Dock icon and a choice to
-open the window at launch are [under consideration](research/dock-and-launch.md).
-
 **To update**, get the latest source and run `./install.sh` again. If the installed copy is
-running, the script stops. Choose **Quit** in the Stopwatch menu, rerun `./install.sh`
+running, the script stops. Choose **Quit** in the task list, rerun `./install.sh`
 and reopen Stopwatch in Finder. The same command updates a copy you previously put in your
 Applications folder by hand.
 
@@ -126,11 +141,11 @@ You can still drag the name to move the timer, even during a break.
 
 [names]: docs/changelog/issue-121-task-names.png
 
-## Calendar Demo
+## Calendar
 
-Choose **Calendar Demo** in the menu bar list to open a resizable dark window in **Week**.
-Choosing it again brings the same window forward, even if you minimized it. Close the window
-with **⌘W** or the red close button. Tracking continues, and the next demo opens in Week.
+The resizable dark calendar starts in **Week** on the current local date. Close and reopen
+the main window during the same run to return to the same date and view. After quitting,
+Stopwatch remembers the window’s size and position where they fit on the available display.
 
 - Switch between **Day**, **Week**, **Month** and **Year** with the buttons at the top or
   **⌘1** through **⌘4**. Each view keeps the same date in sight.
@@ -139,8 +154,8 @@ with **⌘W** or the red close button. Tracking continues, and the next demo ope
 - Scroll the hours in Day or Week. A red line marks the current time when today is in view.
 - Click a date in Week, Month or Year to open Day. Click a month name in Year to open Month.
 
-The demo shows local dates and times only. It leaves tasks, sessions and breaks out of the
-calendar and never requests access to Apple Calendar.
+The calendar shows local dates and times only. It leaves out tasks, sessions and breaks
+and never requests access to Apple Calendar.
 
 ![Dark Week view with seven empty day columns and a red line marking the local time][calendar]
 
@@ -209,7 +224,7 @@ also enable **Increase Contrast** in macOS to darken both the timer and the task
 ## Start, take a break or pause
 
 When you [start a task](#start-or-switch-tasks), the round button shows mint pause bars.
-Click the Stopwatch icon in the menu bar to change **Offer breaks on pause**.
+Choose [Settings](#settings) to change **Offer breaks on pause**.
 Stopwatch remembers this choice on your Mac across launches and uses it on every display.
 
 - **Off** — Click **Pause** on the timer to freeze both readings immediately. No break
@@ -291,10 +306,10 @@ sleeps, the active work or break timer includes that time. Paused readings stay 
   separate Back, Break and Pause buttons share a group with the work readings. Choose
   **Break** to adjust the **Break duration** slider. The small cup announces the selected
   duration, such as **Start a 20-minute break**. The clock has a separate **Local time** label.
-- To quit, click the Stopwatch icon in the macOS menu bar and choose **Quit**. You can also
-  Control-click or right-click the overlay and choose **Quit Stopwatch**.
+- To quit, press **⌘Q** with Stopwatch in front or choose **Quit** from the Dock icon or
+  task list. You can also Control-click or right-click the timer and choose **Quit Stopwatch**.
 
-Quitting closes the timers and any open calendar, ending the active work session or break.
+Quitting closes all windows and timers and ends the active work session or break.
 
 ## Example workflow
 
@@ -332,14 +347,15 @@ pins the GRDB revision. Swift Package Manager embeds the SQL scripts in the app,
 records the completed migrations in the database. Storage tests use temporary directories.
 For manual checks with sample data, isolate the test app’s home directory from your own.
 
-Run `./Tests/install.sh` to check the app icon, installation and updates in a temporary home
-folder without launching Stopwatch. Run `swift test` to check task creation from the timer
+Run `./Tests/install.sh` to check the Dock policy, icon, installation and updates in a temporary
+home without launching Stopwatch. Run `swift test` to check task creation from the timer
 and menu, idle rows, direct pauses, competing drafts, name validation, switching, per-task totals,
 fresh sessions, rounding, synchronized ticks, changing the break setting during a choice or
 break, the slider and confirmation, elapsed and allotted break time, the cup slide and its
 reversal, clicks, drags, placement, local time changes, calendar navigation, hover highlights
 and accessibility settings. Tests check compact and expanded task names, the menu bar icon
-and the blue fill at 1× and 2×.
+and the blue fill at 1× and 2×. [Window tests](Tests/StopwatchTests/AppWindowTests.swift)
+cover the launch preference, early reopen requests, window bounds and menu commands.
 
 Tests also cover database upgrades, one-second saves, shutdown and recovery. The
 [background save tests](Tests/StopwatchTests/AsyncStorageTests.swift) hold a real write open
@@ -357,8 +373,9 @@ The [Mac timer comparison](research/macos-timer-comparison.md) explores task swi
 floating controls and breaks in the seven apps on the
 [original shortlist](research/macos-timer-shortlist.md).
 
-The [Apple Calendar study](research/apple-calendar.md) compares ways to export a session
-and explains why Stopwatch keeps its history in SQLite.
+The [Dock and launch study](research/dock-and-launch.md) explains how the main window
+works alongside the timer. The [Apple Calendar study](research/apple-calendar.md) compares
+ways to export a session and explains why Stopwatch keeps its history in SQLite.
 
 The project owner directs the product. AI agents turn specifications, feature requests and bug
 reports into GitHub issues, reviewed pull requests and merged changes. See the

@@ -88,7 +88,7 @@ func firstSelectionDiscardsCompetingDraftsOnEveryDisplay(fromMenu: Bool) {
     let clock = WallClock()
     let laptop = TimerView(session: session, clock: clock)
     let external = TimerView(session: session, clock: clock)
-    let menu = TaskMenuView(session: session, showCalendar: {}, dismiss: {})
+    let menu = TaskMenuView(session: session, showMainWindow: {}, showSettings: {}, dismiss: {})
     laptop.editor.perform(.create)
     laptop.editor.name = "  Writing  \n"
     #expect(laptop.editor.canStart)

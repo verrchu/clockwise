@@ -38,9 +38,51 @@
 | [Background saves][async108] | [Browse dates (#122)][i122] | [Calendar Demo][calendar122] |
 | [Calendar Demo][calendar122] | [Expand task names (#121)][i121] | [Long task names][names121] |
 | [Long task names][names121] | [Slide the cup (#127)][i127] | [Sliding break cup][slide127] |
-| [Sliding break cup][slide127] | [One-click pause (#138)][i138] | **[Optional breaks][optional138] (current)** |
+| [Sliding break cup][slide127] | [One-click pause (#138)][i138] | [Optional breaks][optional138] |
+| [Optional breaks][optional138] | [Dock icon (#139)][i139] | **[Main window][dock139] (current)** |
 
 ## 27 December 2026
+
+### Dock and main window
+
+The [previous version][optional138] opened the calendar only from **Calendar Demo** in
+the task list. [Issue #139][i139] keeps Stopwatch in the Dock while it runs and opens
+the main window by default. Close it with **⌘W** or the red button. Both icons stay
+available and work or break time keeps counting. [Source at `743a6b2`][s139]
+
+![Writing at three minutes this session and 13 total beside Show Main Window and Settings][c139menu]
+
+Click the running Dock icon, reopen Stopwatch from Finder or choose **Show Main Window**
+from the task list or **Window** menu. Each restores the same window and calendar view,
+even after minimizing or hiding. **⌘Tab** leaves a closed window closed. The dark calendar
+shows local dates by day, week, month or year, with no tasks or events. A fresh launch
+starts in the current week and reuses the saved window size and position where possible.
+
+Open **Settings…** from the task list or application menu, or press **Command-comma**.
+Turn off **Open main window on launch** to start with only the timer and both icons.
+**Offer breaks on pause** moved here from the task list and keeps its previous value.
+Stopwatch remembers the switches independently on this Mac.
+
+![Settings with Open main window on launch and Offer breaks on pause both enabled][c139settings]
+
+- **Widget** — A dark glass timer floats on each display across Spaces. Drag each copy
+  separately. A 24-hour clock sits beside the task name. Hover to expand a long name
+  and scroll through it. Session and Task total tick together in `HH:MM:SS`.
+- **Tasks** — With no selection, both readings show `--:--:--` and **Play** is disabled.
+  **Create Task** in the timer starts work. The menu bar list adds idle tasks and shows
+  each total. **Play** pauses any other task and starts a fresh session. **Pause** in
+  the list always pauses immediately.
+- **Breaks** — By default, work continues while you choose **Pause** or **Break** on the
+  widget. Pick 5 to 60 minutes in five-minute steps and click the small cup to confirm.
+  A steaming cup slides out on the left. **Reduce Motion** skips the slide and steam
+  animation. Elapsed and Allotted replace the work readings. Blue fills the timer up
+  to the allotted duration. Elapsed keeps counting until you resume or switch tasks.
+  Turning off breaks makes the next widget pause immediate and preserves any open
+  choice, duration slider or ongoing break.
+- **Saving** — Stopwatch saves tasks and sessions locally on changes, each active second
+  and on quit. **⌘Q** or **Quit** from the Dock or task list ends the current session or
+  break. A failed save offers **Retry** or **Quit Without Saving**. Launching again shows
+  the last tracked task paused with its saved readings. Breaks and time away add no work.
 
 ### Optional breaks
 
@@ -1129,6 +1171,7 @@ button to start, stop and resume. There was no app to run yet.
 [cup100]: #steaming-cup-during-breaks
 [slide127]: #sliding-break-cup
 [optional138]: #optional-breaks
+[dock139]: #dock-and-main-window
 [names121]: #long-task-names-on-the-timer
 [calendar122]: #calendar-demo
 [async108]: #background-saves
@@ -1139,6 +1182,8 @@ button to start, stop and resume. There was no app to run yet.
 [c127open]: docs/changelog/issue-127-open.png
 [c138on]: docs/changelog/issue-138-breaks-on.png
 [c138off]: docs/changelog/issue-138-breaks-off.png
+[c139menu]: docs/changelog/issue-139-menu.png
+[c139settings]: docs/changelog/issue-139-settings.png
 [c121names]: docs/changelog/issue-121-task-names.png
 [c121break]: docs/changelog/issue-121-break.png
 [c122menu]: docs/changelog/issue-122-menu.png
@@ -1182,6 +1227,7 @@ button to start, stop and resume. There was no app to run yet.
 [glass]: research/images/native-comparison.png
 [s127]: https://github.com/verrchu/stopwatch/tree/29107b8c7a9a6e23f426baa71fb4c6e03328481a
 [s138]: https://github.com/verrchu/stopwatch/tree/5cc9f3caaab9baeed749acfbe3a82431c3446e35
+[s139]: https://github.com/verrchu/stopwatch/tree/743a6b2394da9d9f53d31de624b38efa8d237147
 [s121]: https://github.com/verrchu/stopwatch/tree/3647d8dc308633e631149cbdc5373d6ea419108c
 [s122]: https://github.com/verrchu/stopwatch/tree/a698fadcc4fc2caed42016ba5b6ffcc9b54af4f4
 [s108]: https://github.com/verrchu/stopwatch/tree/fc95a9b501b040fb7ee7b3760f4c9adb18fdb839
@@ -1224,6 +1270,7 @@ button to start, stop and resume. There was no app to run yet.
 [p6]: https://github.com/verrchu/stopwatch/pull/6
 [i127]: https://github.com/verrchu/stopwatch/issues/127
 [i138]: https://github.com/verrchu/stopwatch/issues/138
+[i139]: https://github.com/verrchu/stopwatch/issues/139
 [i121]: https://github.com/verrchu/stopwatch/issues/121
 [i122]: https://github.com/verrchu/stopwatch/issues/122
 [i108]: https://github.com/verrchu/stopwatch/issues/108

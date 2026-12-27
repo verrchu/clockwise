@@ -64,7 +64,7 @@ func aHeldCheckpointAllowsLiveTicksSwitchAndQuit(withBreak: Bool) async throws {
     let clock = WallClock()
     let first = TimerView(session: session, clock: clock)
     let second = TimerView(session: session, clock: clock)
-    let menu = TaskMenuView(session: session, showCalendar: {}, dismiss: {})
+    let menu = TaskMenuView(session: session, showMainWindow: {}, showSettings: {}, dismiss: {})
     #expect(first.session.addTask("Writing", at: start))
     #expect(menu.session.addIdleTask("Reading"))
     #expect(await session.flush())
