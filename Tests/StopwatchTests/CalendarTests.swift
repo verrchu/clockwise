@@ -122,3 +122,114 @@ func monthGridAndWeekUseTheSameFirstWeekdayAndIncludeEveryDate(firstWeekday: Int
         }
     }
 }
+
+@MainActor
+@Test(arguments: 1...7)
+func scrollingWeeksStayConsecutiveAcrossYearsAndClockChanges(firstWeekday: Int) throws {
+    let calendar = try gregorian("Europe/Berlin", firstWeekday: firstWeekday)
+    let leap = try calendar.day(2028, 2, 29)
+    let start = try #require(calendar.monthGrid(containing: leap).first)
+    let rows = CalendarRows(calendar: calendar, unit: .weekOfYear, start: start)
+
+    for direction in [-1, 1] {
+        for step in 0...68 {
+            let index = direction * step
+            #expect(rows.range.contains(index))
+            let first = rows.date(at: index)
+            rows.extend(around: index)
+            #expect(rows.date(at: index) == first)
+            #expect(calendar.component(.weekday, from: first) == firstWeekday)
+            #expect(calendar.component(.hour, from: first) == 0)
+        }
+    }
+
+    let days = (-68...68).flatMap { calendar.week(containing: rows.date(at: $0)) }
+    let first = try #require(days.first)
+    let expected = days.indices.compactMap { calendar.date(byAdding: .day, value: $0, to: first) }
+    #expect(days == expected)
+    #expect(days.contains(leap))
+}
+
+@MainActor
+@Test func scrollingStartsWithEveryWeekOfShortAndLongMonths() throws {
+    let calendar = try gregorian()
+    for (month, count) in [(2, 4), (6, 5), (8, 6)] {
+        let dates = calendar.monthGrid(containing: try calendar.day(2027, month, 1))
+        let rows = CalendarRows(
+            calendar: calendar, unit: .weekOfYear, start: try #require(dates.first))
+        let visible = (0..<count).flatMap { calendar.week(containing: rows.date(at: $0)) }
+        #expect(visible == dates)
+        let next = try #require(calendar.date(byAdding: .day, value: count * 7, to: dates[0]))
+        #expect(rows.date(at: count) == next)
+    }
+}
+
+@MainActor
+@Test func scrollingMonthFollowsTheMiddleWeekAndKeepsAVisibleSelection() throws {
+    let calendar = try gregorian()
+    let december = try calendar.day(2027, 12, 31)
+    let navigation = CalendarNavigation(date: december, calendar: calendar)
+    navigation.mode = .month
+    let revision = navigation.overviewRevision
+    let rows = CalendarRows(
+        calendar: calendar, unit: .weekOfYear, start: try calendar.day(2027, 11, 29))
+
+    navigation.followWeeks(startingAt: rows.date(at: 1), count: 6)
+    #expect(navigation.date == december)
+    navigation.followWeeks(startingAt: rows.date(at: 2), count: 6)
+    let january = try calendar.day(2028, 1, 3)
+    #expect(navigation.date == january)
+    #expect(navigation.overviewRevision == revision)
+
+    navigation.step(1)
+    let february = try calendar.day(2028, 2, 3)
+    #expect(navigation.date == february)
+    #expect(navigation.overviewRevision != revision)
+    navigation.step(-1)
+    #expect(navigation.date == january)
+    navigation.followWeeks(startingAt: try calendar.day(2028, 1, 10), count: 6)
+    let visible = try calendar.day(2028, 1, 31)
+    #expect(navigation.date == visible)
+    navigation.mode = .week
+    navigation.followWeeks(startingAt: rows.date(at: 20), count: 6)
+    #expect(navigation.date == visible)
+}
+
+@MainActor
+@Test func scrollingYearAndUsingTheArrowsPreservesLeapDay() throws {
+    let calendar = try gregorian("America/Los_Angeles")
+    let leap = try calendar.day(2028, 2, 29)
+    let navigation = CalendarNavigation(date: leap, calendar: calendar)
+    navigation.mode = .year
+    let rows = CalendarRows(
+        calendar: calendar, unit: .year, start: try calendar.day(2028, 1, 1))
+    let revision = navigation.overviewRevision
+    navigation.followYear(rows.date(at: 1))
+    let shorter = try calendar.day(2029, 2, 28)
+    #expect(navigation.date == shorter)
+    navigation.followYear(rows.date(at: 0))
+    #expect(navigation.date == leap)
+    navigation.followYear(rows.date(at: -1))
+    #expect(navigation.overviewRevision == revision)
+    navigation.step(1)
+    #expect(navigation.date == leap)
+    #expect(navigation.overviewRevision != revision)
+
+    navigation.show(shorter, in: .day)
+    navigation.followYear(rows.date(at: -2))
+    #expect(navigation.date == shorter)
+}
+
+@MainActor
+@Test(arguments: [CalendarMode.month, .year])
+func todayResetsTheOverviewEvenIfItsHeadingIsUnchanged(mode: CalendarMode) throws {
+    let navigation = CalendarNavigation(calendar: try gregorian())
+    navigation.mode = mode
+    let revision = navigation.overviewRevision
+    navigation.today()
+    #expect(navigation.overviewRevision != revision)
+    let afterToday = navigation.overviewRevision
+    navigation.today()
+    #expect(navigation.overviewRevision != afterToday)
+    #expect(navigation.mode == mode)
+}

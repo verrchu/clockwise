@@ -1,5 +1,75 @@
 import SwiftUI
 
+// Keep the scroll origin fixed while the heading follows the visible dates. A
+// changing range of integer row IDs lets the lazy stack grow in either direction.
+@MainActor
+final class CalendarRows: ObservableObject {
+    private let calendar: Calendar
+    private let origin: Date
+    let unit: Calendar.Component
+    @Published var first: Int? = 0
+    @Published private(set) var range = -52..<52
+
+    init(calendar: Calendar, unit: Calendar.Component, start: Date) {
+        self.calendar = calendar
+        self.unit = unit
+        origin = start
+    }
+
+    func date(at offset: Int) -> Date {
+        calendar.date(byAdding: unit, value: offset, to: origin) ?? origin
+    }
+
+    func extend(around offset: Int) {
+        if offset < range.lowerBound + 12 {
+            range = (range.lowerBound - 52)..<range.upperBound
+        } else if offset > range.upperBound - 12 {
+            range = range.lowerBound..<(range.upperBound + 52)
+        }
+    }
+}
+
+private struct OverviewRows<Row: View>: View {
+    @StateObject private var rows: CalendarRows
+    private let visibleCount: Int
+    private let onScroll: (Date) -> Void
+    private let row: (Date) -> Row
+
+    init(
+        calendar: Calendar, unit: Calendar.Component, start: Date, visibleCount: Int,
+        onScroll: @escaping (Date) -> Void, @ViewBuilder row: @escaping (Date) -> Row
+    ) {
+        _rows = StateObject(
+            wrappedValue: CalendarRows(calendar: calendar, unit: unit, start: start))
+        self.visibleCount = visibleCount
+        self.onScroll = onScroll
+        self.row = row
+    }
+
+    var body: some View {
+        ScrollView(.vertical) {
+            LazyVStack(spacing: 0) {
+                ForEach(rows.range, id: \.self) { offset in
+                    row(rows.date(at: offset))
+                        .containerRelativeFrame(.vertical, count: visibleCount, span: 1, spacing: 0)
+                }
+            }
+            .scrollTargetLayout()
+        }
+        .scrollIndicators(.hidden)
+        .scrollTargetBehavior(
+            .viewAligned(
+                limitBehavior: rows.unit == .year ? .alwaysByOne : .never, anchor: .top)
+        )
+        .scrollPosition(id: $rows.first, anchor: .top)
+        .onChange(of: rows.first) { _, offset in
+            guard let offset else { return }
+            rows.extend(around: offset)
+            onScroll(rows.date(at: offset))
+        }
+    }
+}
+
 struct MonthGrid: View {
     @ObservedObject var navigation: CalendarNavigation
     let now: Date
@@ -21,15 +91,24 @@ struct MonthGrid: View {
                 }
             }
             .frame(height: 40)
-            ForEach(0..<(dates.count / 7), id: \.self) { row in
-                HStack(spacing: 0) {
-                    ForEach(0..<7) { column in
-                        day(dates[7 * row + column], column: column)
+            if let start = dates.first {
+                let count = 6
+                OverviewRows(
+                    calendar: calendar, unit: .weekOfYear, start: start, visibleCount: count,
+                    onScroll: { navigation.followWeeks(startingAt: $0, count: count) }
+                ) { first in
+                    HStack(spacing: 0) {
+                        ForEach(Array(calendar.week(containing: first).enumerated()), id: \.element)
+                        {
+                            column, date in
+                            day(date, column: column)
+                        }
+                    }
+                    .overlay(alignment: .top) {
+                        Rectangle().fill(CalendarColors.rule).frame(height: 1)
                     }
                 }
-                .overlay(alignment: .top) {
-                    Rectangle().fill(CalendarColors.rule).frame(height: 1)
-                }
+                .id(navigation.overviewRevision)
             }
         }
     }
@@ -71,8 +150,20 @@ struct YearGrid: View {
     let calendar: Calendar
 
     var body: some View {
-        let months = calendar.months(inYearOf: navigation.date)
-        VStack(spacing: 12) {
+        if let start = calendar.dateInterval(of: .year, for: navigation.date)?.start {
+            OverviewRows(
+                calendar: calendar, unit: .year, start: start, visibleCount: 1,
+                onScroll: navigation.followYear
+            ) { year in
+                page(year)
+            }
+            .id(navigation.overviewRevision)
+        }
+    }
+
+    private func page(_ year: Date) -> some View {
+        let months = calendar.months(inYearOf: year)
+        return VStack(spacing: 12) {
             ForEach(0..<(months.count / 4), id: \.self) { row in
                 HStack(spacing: 35) {
                     ForEach(0..<4) { column in
