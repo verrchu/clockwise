@@ -41,9 +41,49 @@
 | [Sliding break cup][slide127] | [One-click pause (#138)][i138] | [Optional breaks][optional138] |
 | [Optional breaks][optional138] | [Dock icon (#139)][i139] | [Main window][dock139] |
 | [Main window][dock139] | [Scroll (#141)][i141] | [Scrolling calendar][scroll141] |
-| [Scrolling calendar][scroll141] | [Restyle (#126)][i126] | **[Graphite calendar][glass126] (current)** |
+| [Scrolling calendar][scroll141] | [Restyle (#126)][i126] | [Graphite calendar][glass126] |
+| [Graphite calendar][glass126] | [Zoom (#142)][i142] | **[Timeline zoom][zoom142] (current)** |
 
 ## 27 December 2026
+
+### Timeline zoom
+
+The [graphite calendar][glass126] used fixed spacing between hours. [Issue #142][i142]
+adds trackpad zoom in **Day** and **Week**. Spread two fingers to see one hour in detail.
+Pinch to see more of the day, up to 24 hours. The time under the pointer stays in place
+until the timeline reaches midnight. [Source at `5023bc6`][s142]
+
+At the closest zoom, one hour fills the grid below the dates. Short ticks mark the
+minutes. Between the quarter hours, the grid shows a label every five minutes.
+
+![One hour in Week, with five-minute labels and small ticks between them][c142hour]
+
+Use **⌘+** and **⌘−** to zoom around the middle of the grid or **⌘0** to restore the
+original spacing. Switch directly between Day and Week to keep the same scale and
+position. Scroll with the trackpad or mouse wheel. The white line in the full-day view
+below marks 15:35 on Sunday.
+
+![A full day fits below the fixed Week header at minimum window size][c142day]
+
+- **Calendar** — The dark gray glass window opens in Week by default. A white ring marks
+  today. Choose a view with **⌘1** through **⌘4**, move through dates with the arrow keys
+  and return with **⌘T**. Scroll through weeks in Month or whole years in Year. The
+  calendar shows local dates and times, with no tracked sessions or external events.
+- **Window** — **⌘W** closes the window and leaves tracking active. Click the Dock icon
+  or choose **Show Main Window** in the menu bar list to reopen it. Turn off **Open main
+  window on launch** in **Settings…** to start with the floating timer and both icons.
+- **Timer** — Drag the glass timer separately on each display. It follows Spaces and shows
+  the local clock beside the task name. Hover to read a long name. On the empty timer,
+  **Create Task** starts work. The menu bar list adds tasks without starting them.
+  **Play** starts a fresh session and pauses any other task. Session and Task total tick
+  together in `HH:MM:SS`.
+- **Breaks** — The list pauses immediately. The timer offers a pause or a timed break
+  from 5 to 60 minutes. Work continues until confirmation. During a break, a cup appears
+  and blue fills the timer behind Elapsed and Allotted. Work stays paused until **Play**.
+  Turn off **Offer breaks on pause** for an immediate pause.
+- **Storage** — Stopwatch saves locally each active second, on changes and when quitting.
+  **⌘Q** ends work or a break. If saving fails, choose **Retry** or **Quit Without Saving**.
+  The last tracked task returns paused. Breaks and time while the app is quit add no work.
 
 ### Graphite calendar
 
@@ -1254,6 +1294,7 @@ button to start, stop and resume. There was no app to run yet.
 [dock139]: #dock-and-main-window
 [scroll141]: #scrolling-calendar
 [glass126]: #graphite-calendar
+[zoom142]: #timeline-zoom
 [names121]: #long-task-names-on-the-timer
 [calendar122]: #calendar-demo
 [async108]: #background-saves
@@ -1269,6 +1310,8 @@ button to start, stop and resume. There was no app to run yet.
 [c141month]: docs/changelog/issue-141-month.png
 [c126week]: docs/changelog/issue-126-calendar-week.png
 [c126small]: docs/changelog/issue-126-calendar-small.png
+[c142hour]: docs/changelog/issue-142-calendar-hour.png
+[c142day]: docs/changelog/issue-142-calendar-day.png
 [c121names]: docs/changelog/issue-121-task-names.png
 [c121break]: docs/changelog/issue-121-break.png
 [c122menu]: docs/changelog/issue-122-menu.png
@@ -1315,6 +1358,7 @@ button to start, stop and resume. There was no app to run yet.
 [s139]: https://github.com/verrchu/stopwatch/tree/743a6b2394da9d9f53d31de624b38efa8d237147
 [s141]: https://github.com/verrchu/stopwatch/tree/a3f693ec32a22c94dde90ad9802beb4013e919b2
 [s126]: https://github.com/verrchu/stopwatch/tree/1e8fda4578c6edd976bbe80c1bf940630ca5721a
+[s142]: https://github.com/verrchu/stopwatch/tree/5023bc67ffc4dce20ec5500279b41891c04f689b
 [s121]: https://github.com/verrchu/stopwatch/tree/3647d8dc308633e631149cbdc5373d6ea419108c
 [s122]: https://github.com/verrchu/stopwatch/tree/a698fadcc4fc2caed42016ba5b6ffcc9b54af4f4
 [s108]: https://github.com/verrchu/stopwatch/tree/fc95a9b501b040fb7ee7b3760f4c9adb18fdb839
@@ -1360,6 +1404,7 @@ button to start, stop and resume. There was no app to run yet.
 [i139]: https://github.com/verrchu/stopwatch/issues/139
 [i141]: https://github.com/verrchu/stopwatch/issues/141
 [i126]: https://github.com/verrchu/stopwatch/issues/126
+[i142]: https://github.com/verrchu/stopwatch/issues/142
 [i121]: https://github.com/verrchu/stopwatch/issues/121
 [i122]: https://github.com/verrchu/stopwatch/issues/122
 [i108]: https://github.com/verrchu/stopwatch/issues/108
