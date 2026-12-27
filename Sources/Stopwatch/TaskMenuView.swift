@@ -2,7 +2,8 @@ import SwiftUI
 
 struct TaskMenuView: View {
     @ObservedObject var session: TimerSession
-    let showCalendar: () -> Void
+    let showMainWindow: () -> Void
+    let showSettings: () -> Void
     let dismiss: () -> Void
 
     @MainActor
@@ -36,7 +37,6 @@ struct TaskMenuView: View {
     }
 
     @StateObject private var draft = Draft()
-    @AppStorage(WidgetBreaks.key) private var offerBreaksOnPause = true
     @FocusState private var editing: Bool
     @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
@@ -74,16 +74,9 @@ struct TaskMenuView: View {
             }
             .disabled(!session.acceptsChanges)
             divider
-            Toggle(isOn: $offerBreaksOnPause) {
-                Label("Offer breaks on pause", systemImage: "cup.and.saucer")
-                    .font(.system(size: 16))
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            }
-            .toggleStyle(.switch)
-            .frame(height: 37)
-            .padding(.horizontal, 12)
-            .help("When off, Pause on the floating timer stops work immediately")
-            command("Calendar Demo", symbol: "calendar", action: showCalendar)
+            command("Show Main Window", symbol: "calendar", action: showMainWindow)
+            command("Settings…", symbol: "gearshape", shortcut: "⌘,", action: showSettings)
+                .keyboardShortcut(",")
             command("Quit", symbol: "power", shortcut: "⌘Q") { NSApp.terminate(nil) }
                 .keyboardShortcut("q")
         }

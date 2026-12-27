@@ -1,12 +1,13 @@
 import SwiftUI
 
 @MainActor
-final class TimerMenu: NSObject, NSPopoverDelegate, NSWindowDelegate {
+final class TimerMenu: NSObject, NSPopoverDelegate {
     private let name = "Stopwatch"
     private let session: TimerSession
     let icon: NSImage
     let popover = NSPopover()
     private(set) var calendarWindow: CalendarWindow?
+    private(set) var settingsWindow: SettingsWindow?
 
     init(session: TimerSession) {
         self.session = session
@@ -21,7 +22,9 @@ final class TimerMenu: NSObject, NSPopoverDelegate, NSWindowDelegate {
     }
 
     func install() -> NSStatusItem {
-        NSApp.mainMenu = Self.editingMenu()
+        let main = mainMenu()
+        NSApp.mainMenu = main
+        NSApp.windowsMenu = main.item(withTitle: "Window")?.submenu
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         item.button?.image = icon
         item.button?.toolTip = name
@@ -31,11 +34,39 @@ final class TimerMenu: NSObject, NSPopoverDelegate, NSWindowDelegate {
         return item
     }
 
-    // An accessory app has no storyboard menu to route editing shortcuts to the field editor.
-    static func editingMenu() -> NSMenu {
+    func mainMenu() -> NSMenu {
         let main = NSMenu()
-        main.addItem(NSMenuItem())
-        main.items[0].submenu = NSMenu()
+        let app = NSMenu(title: name)
+        main.addItem(withTitle: name, action: nil, keyEquivalent: "").submenu = app
+        app.addItem(
+            withTitle: "About Stopwatch",
+            action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)), keyEquivalent: "")
+        app.addItem(.separator())
+        app.addItem(withTitle: "Settings…", action: #selector(showSettings), keyEquivalent: ",")
+            .target = self
+        app.addItem(.separator())
+        app.addItem(
+            withTitle: "Hide Stopwatch", action: #selector(NSApplication.hide(_:)),
+            keyEquivalent: "h")
+        app.addItem(
+            withTitle: "Hide Others",
+            action: #selector(NSApplication.hideOtherApplications(_:)), keyEquivalent: "h"
+        )
+        .keyEquivalentModifierMask = [.option, .command]
+        app.addItem(
+            withTitle: "Show All",
+            action: #selector(NSApplication.unhideAllApplications(_:)), keyEquivalent: "")
+        app.addItem(.separator())
+        app.addItem(
+            withTitle: "Quit Stopwatch", action: #selector(NSApplication.terminate(_:)),
+            keyEquivalent: "q")
+
+        let file = NSMenu(title: "File")
+        main.addItem(withTitle: "File", action: nil, keyEquivalent: "").submenu = file
+        file.addItem(
+            withTitle: "Close Window", action: #selector(NSWindow.performClose(_:)),
+            keyEquivalent: "w")
+
         let edit = NSMenu(title: "Edit")
         main.addItem(withTitle: "Edit", action: nil, keyEquivalent: "").submenu = edit
         edit.addItem(withTitle: "Undo", action: Selector(("undo:")), keyEquivalent: "z")
@@ -46,6 +77,22 @@ final class TimerMenu: NSObject, NSPopoverDelegate, NSWindowDelegate {
         edit.addItem(
             withTitle: "Select All", action: #selector(NSText.selectAll(_:)),
             keyEquivalent: "a")
+
+        let window = NSMenu(title: "Window")
+        main.addItem(withTitle: "Window", action: nil, keyEquivalent: "").submenu = window
+        window.addItem(
+            withTitle: "Minimize", action: #selector(NSWindow.performMiniaturize(_:)),
+            keyEquivalent: "m")
+        window.addItem(
+            withTitle: "Zoom", action: #selector(NSWindow.performZoom(_:)), keyEquivalent: "")
+        window.addItem(.separator())
+        window.addItem(
+            withTitle: "Show Main Window", action: #selector(showMainWindow), keyEquivalent: ""
+        )
+        .target = self
+        window.addItem(
+            withTitle: "Bring All to Front",
+            action: #selector(NSApplication.arrangeInFront(_:)), keyEquivalent: "")
         return main
     }
 
@@ -57,7 +104,8 @@ final class TimerMenu: NSObject, NSPopoverDelegate, NSWindowDelegate {
 
         let menu = TaskMenuView(
             session: session,
-            showCalendar: { [weak self] in self?.showCalendar() },
+            showMainWindow: { [weak self] in self?.showMainWindow() },
+            showSettings: { [weak self] in self?.showSettings() },
             dismiss: { [weak self] in self?.popover.performClose(nil) })
         let host = NSHostingController(rootView: menu)
         host.sizingOptions = [.preferredContentSize]
@@ -69,22 +117,35 @@ final class TimerMenu: NSObject, NSPopoverDelegate, NSWindowDelegate {
         host.view.window?.makeKey()
     }
 
-    func showCalendar() {
-        let screen = popover.contentViewController?.view.window?.screen ?? NSScreen.main
-        popover.performClose(nil)
-        if calendarWindow == nil, let screen {
+    @objc func showMainWindow() {
+        if calendarWindow == nil,
+            let screen = popover.contentViewController?.view.window?.screen ?? NSScreen.main
+        {
             let window = CalendarWindow(visibleFrame: screen.visibleFrame)
-            window.delegate = self
+            window.setFrameAutosaveName("StopwatchMainWindow")
             calendarWindow = window
         }
-        guard let calendarWindow else { return }
-        if calendarWindow.isMiniaturized { calendarWindow.deminiaturize(nil) }
-        NSApp.activate()
-        calendarWindow.makeKeyAndOrderFront(nil)
+        if let calendarWindow {
+            calendarWindow.fitToScreen()
+            present(calendarWindow)
+        }
     }
 
-    func windowWillClose(_ notification: Notification) {
-        if notification.object as? CalendarWindow === calendarWindow { calendarWindow = nil }
+    @objc func showSettings() {
+        if settingsWindow == nil { settingsWindow = SettingsWindow() }
+        if let settingsWindow { present(settingsWindow) }
+    }
+
+    // Keep both windows after closing so reopening preserves the calendar selection.
+    private func present(_ window: NSWindow) {
+        popover.performClose(nil)
+        if NSApp.isHidden { NSApp.unhide(nil) }
+        if window.isMiniaturized { window.deminiaturize(nil) }
+        if !NSScreen.screens.contains(where: { $0.visibleFrame.intersects(window.frame) }) {
+            window.center()
+        }
+        NSApp.activate()
+        window.makeKeyAndOrderFront(nil)
     }
 
     func popoverDidClose(_ notification: Notification) {

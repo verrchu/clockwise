@@ -38,7 +38,10 @@ codesign --verify --strict "$app"
 diff -r "$build" "$app"
 cmp "$project/Info.plist" "$app/Contents/Info.plist"
 test "$(plutil -extract CFBundleIconFile raw "$app/Contents/Info.plist")" = Stopwatch.icns
-test "$(plutil -extract LSUIElement raw "$app/Contents/Info.plist")" = true
+if plutil -extract LSUIElement raw "$app/Contents/Info.plist" >/dev/null 2>&1; then
+    printf 'Stopwatch should use the default Dock policy.\n' >&2
+    exit 1
+fi
 cmp "$project/$icon" "$app/Contents/$icon"
 notice=Resources/GRDB-LICENSE.txt
 cmp "$project/$notice" "$app/Contents/$notice"
