@@ -206,8 +206,8 @@ and the GitHub labels together through a reviewed change.
 
 ## Worktree pool
 
-Keep the primary checkout on `main` for coordination. Only the coordinator assigns the four
-reusable worktrees under `.worktrees/`. Limit parallel work to **four active issues**. Each
+Keep the primary checkout on `main` for coordination. Only the coordinator assigns the eight
+reusable worktrees under `.worktrees/`. Limit parallel work to **eight active issues**. Each
 issue keeps one slot through review and merge. Queue additional issues on GitHub until a
 slot is free.
 
@@ -215,16 +215,22 @@ The project sets no separate limit on the number of agents. The implementer and 
 reviewer share the issue’s worktree. The reviewer checks the exact PR revision read-only while
 the implementer pauses edits. Runtime limits may affect how many agents can run at once.
 
-Run these commands from the primary checkout. On a fresh clone, create the pool once.
+Run this from the primary checkout to create the pool or expand it. The loop skips existing
+paths, so a clone with slots 1–4 gains only slots 5–8.
 
 ```sh
-git fetch origin main
-for n in 1 2 3 4; do
-  git worktree add --detach ".worktrees/slot-$n" origin/main || break
+git fetch origin main &&
+for n in 1 2 3 4 5 6 7 8; do
+  slot=".worktrees/slot-$n"
+  if [ -e "$slot" ] || [ -L "$slot" ]; then
+    continue
+  fi
+  git worktree add --detach "$slot" origin/main || break
 done
 ```
 
-To assign an issue, inspect the pool and the candidate slot. For example, check slot 1.
+Verify that Git lists the primary checkout and all eight slots. Before assigning an issue,
+inspect the candidate slot. For example, check slot 1.
 
 ```sh
 git worktree list
