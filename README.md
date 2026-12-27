@@ -27,6 +27,18 @@ to stop without tracking time away.
 - **Mac desktop only.** We support only macOS on Macs with Apple M-series chips. We don’t
   maintain compatibility with Intel Macs, other platforms or older macOS releases.
 
+## The widget, menu and detailed window
+
+Stopwatch has three parts. The first two appear when you launch the app.
+
+- **Floating widget** — The Liquid Glass timer starts near the top right of each
+  display and follows you across Spaces. Use it to start a session, pause or take a break.
+- **Menu bar icon** — Click the single-color rings and beam to
+  [create or switch tasks](#start-or-switch-tasks), check totals, open the detailed window
+  or quit.
+- **Detailed window** — Choose [Calendar Demo](#calendar-demo) in the menu bar list to
+  browse an empty calendar. Closing it with **⌘W** leaves the timer running.
+
 ## Run the timer
 
 Use an M-series Mac running **macOS 26 or later**. The minimum macOS version can rise in future
@@ -48,12 +60,10 @@ opens or quits Stopwatch.
 In Finder, choose **Go → Home** and open **Applications**. Look for **Stopwatch**, with a
 mint beam crossing two rings on a dark blue square. Double-click it to open the timer.
 
-A Liquid Glass timer appears near the top right of each display. In the menu bar, look for
-the same rings and beam in one color. Click that icon to open the task menu.
-
-The [Calendar Demo](#calendar-demo) window opens only when you choose it in the menu.
-Stopwatch leaves its app icon out of the Dock, even with the calendar open. If you drag
-Stopwatch from Finder to the Dock, the shortcut uses the same icon as Finder.
+The calendar stays closed until you choose **Calendar Demo** in the menu bar list.
+Stopwatch currently runs without a Dock icon, even with the calendar open. You can drag
+the app from Finder to the Dock to pin a shortcut. A running Dock icon and a choice to
+open the window at launch are [under consideration](research/dock-and-launch.md).
 
 **To update**, get the latest source and run `./install.sh` again. If the installed copy is
 running, the script stops. Choose **Quit** in the Stopwatch menu, rerun `./install.sh`
