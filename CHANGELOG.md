@@ -51,7 +51,7 @@
 The [graphite calendar][glass126] used fixed spacing between hours. [Issue #142][i142]
 adds trackpad zoom in **Day** and **Week**. Spread two fingers to see one hour in detail.
 Pinch to see more of the day, up to 24 hours. The time under the pointer stays in place
-until the timeline reaches midnight. [Source at `5023bc6`][s142]
+until the timeline reaches midnight. [Source at `fce083d`][s142]
 
 At the closest zoom, one hour fills the grid below the dates. Short ticks mark the
 minutes. Between the quarter hours, the grid shows a label every five minutes.
@@ -60,10 +60,11 @@ minutes. Between the quarter hours, the grid shows a label every five minutes.
 
 Use **⌘+** and **⌘−** to zoom around the middle of the grid or **⌘0** to restore the
 original spacing. Switch directly between Day and Week to keep the same scale and
-position. Scroll with the trackpad or mouse wheel. The white line in the full-day view
-below marks 15:35 on Sunday.
+position. Scroll with the trackpad or mouse wheel. In short windows, the calendar
+shows fewer time labels and keeps every hour line. The white line in the full-day
+view below marks 15:35 on Sunday.
 
-![A full day fits below the fixed Week header at minimum window size][c142day]
+![A full day fits below the fixed Week header in a compact window][c142day]
 
 - **Calendar** — The dark gray glass window opens in Week by default. A white ring marks
   today. Choose a view with **⌘1** through **⌘4**, move through dates with the arrow keys
@@ -1358,7 +1359,7 @@ button to start, stop and resume. There was no app to run yet.
 [s139]: https://github.com/verrchu/stopwatch/tree/743a6b2394da9d9f53d31de624b38efa8d237147
 [s141]: https://github.com/verrchu/stopwatch/tree/a3f693ec32a22c94dde90ad9802beb4013e919b2
 [s126]: https://github.com/verrchu/stopwatch/tree/1e8fda4578c6edd976bbe80c1bf940630ca5721a
-[s142]: https://github.com/verrchu/stopwatch/tree/5023bc67ffc4dce20ec5500279b41891c04f689b
+[s142]: https://github.com/verrchu/stopwatch/tree/fce083da617e5d807946da1553f215ce4678703e
 [s121]: https://github.com/verrchu/stopwatch/tree/3647d8dc308633e631149cbdc5373d6ea419108c
 [s122]: https://github.com/verrchu/stopwatch/tree/a698fadcc4fc2caed42016ba5b6ffcc9b54af4f4
 [s108]: https://github.com/verrchu/stopwatch/tree/fc95a9b501b040fb7ee7b3760f4c9adb18fdb839
