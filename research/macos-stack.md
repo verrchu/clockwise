@@ -68,7 +68,7 @@ require 1,000 redraws per second.
 For any stack, plan for [Developer ID signing and notarization][distribution] if we distribute
 outside the Mac App Store.
 
-## Iterating in four worktrees
+## Iterating in the worktree pool
 
 - Keep the timer logic in a Swift package. Run `swift build` and `swift test` in each
   [worktree][slots]. Reuse each package’s own `.build` for [incremental builds][incremental].
