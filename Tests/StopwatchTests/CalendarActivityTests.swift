@@ -122,3 +122,19 @@ func calendarActivityUsesTheFullLocalDayAcrossClockChanges(
     #expect(activity.occupiedSeconds == Double(hours * 3600))
     #expect(activity.tasks.first?.seconds == Int64(hours * 3600))
 }
+
+@Test(arguments: [false, true])
+func yearShowsOnlyCompleteMinutesWithoutRoundingTheShading(live: Bool) {
+    func summary(_ seconds: TimeInterval) -> String {
+        CalendarActivity.summary(seconds, live: live)
+    }
+
+    #expect(summary(0.5).hasPrefix("<1m"))
+    #expect(summary(59.99) == summary(0.5))
+    #expect(summary(60) != summary(59.99))
+    #expect(summary(90) == summary(60))
+    #expect(summary(90) != summary(120))
+    #expect(summary(3599) == summary(3540))
+    #expect(summary(3600) != summary(3599))
+    #expect(CalendarActivity.shade(90, live: live) > CalendarActivity.shade(60, live: live))
+}

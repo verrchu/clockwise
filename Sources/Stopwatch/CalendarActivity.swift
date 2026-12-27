@@ -69,10 +69,11 @@ struct CalendarActivity {
 
     static func summary(_ seconds: TimeInterval, live: Bool) -> String {
         guard seconds > 0 || live else { return "No work recorded" }
+        let minutes = Int(seconds / 60)
         let work =
-            seconds < 60
+            minutes < 1
             ? "<1m"
-            : Duration.seconds(seconds).formatted(
+            : Duration.seconds(minutes * 60).formatted(
                 .units(allowed: [.hours, .minutes], width: .abbreviated))
         return "\(work) worked" + (live ? " · Live" : "")
     }
