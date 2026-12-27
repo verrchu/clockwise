@@ -198,7 +198,7 @@ final class TimerPanel: NSPanel, NSWindowDelegate {
         case .drag(let proposed):
             press.applyDrag(proposed, to: &placement)
             position()
-        case .perform(let action): session.perform(action)
+        case .perform(let action): session.performWidgetAction(action)
         case .edit(let action): editor.perform(action)
         }
         if held != press.isPressed { updateCup() }

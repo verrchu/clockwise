@@ -6,16 +6,15 @@ task’s work across launches, including the session in progress. Each task has 
 Both times appear side by side in large `HH:MM:SS` digits below the task name and local time.
 Reopen Stopwatch to see your last task paused with both readings intact.
 
-Choose **Break** to plan 5 to 60 minutes away. Click the small cup to start the break.
-A large steaming cup slides out beside the elapsed and allotted times. Choose **Pause**
-to stop without tracking time away.
+Click **Pause** on the timer to pause work or plan a break of 5 to 60 minutes. For
+one-click pauses, turn off **Offer breaks on pause** in the menu bar list.
 
-![Writing at 3 minutes this session and 13 total, with Calendar Demo above Quit in the menu][tasks]
+![Writing at 3 minutes this session and 13 total, with Offer breaks on pause enabled][tasks]
 
-[See the current app](CHANGELOG.md#sliding-break-cup) or
+[See the current app](CHANGELOG.md#optional-breaks) or
 [browse the full history](CHANGELOG.md) to compare layouts, controls and behavior over time.
 
-[tasks]: docs/changelog/issue-122-menu.png
+[tasks]: docs/changelog/issue-138-breaks-on.png
 
 ## Product commitments
 
@@ -96,7 +95,7 @@ The first launch starts with an empty list. Until you start a task, Session and 
   own total. The running task’s **Pause** bars and total turn mint. Hover over a shortened
   name to see it in full.
 - **Pause from the list.** Click the running row’s **Pause** button to freeze both readings
-  immediately on every display. Use the timer’s own **Pause** to choose a timed break.
+  immediately on every display. This works the same with either break setting.
 
 Only **Play** and **Pause** respond to clicks in each task row. The menu stays open as
 you add tasks, switch or pause. Click outside it or press Escape to close it. While entering
@@ -210,7 +209,17 @@ also enable **Increase Contrast** in macOS to darken both the timer and the task
 ## Start, take a break or pause
 
 When you [start a task](#start-or-switch-tasks), the round button shows mint pause bars.
-Click **Pause** on the timer to replace the readings with three controls.
+Click the Stopwatch icon in the menu bar to change **Offer breaks on pause**.
+Stopwatch remembers this choice on your Mac across launches and uses it on every display.
+
+- **Off** — Click **Pause** on the timer to freeze both readings immediately. No break
+  starts. Click **Play** to begin a new session and continue the task total.
+- **On (default)** — Click **Pause** on the timer to replace the readings with three controls.
+
+The switch takes effect the next time you click the round **Pause** button. If the choices
+or duration slider are open, you can still finish or go back. A break already in progress
+keeps its elapsed time and allotted duration.
+
 **Work keeps counting while you decide.** You can open the choice on one display and
 finish on another.
 
@@ -289,8 +298,9 @@ Quitting closes the timers and any open calendar, ending the active work session
 
 ## Example workflow
 
-Start **Writing** at 09:00. After 9 minutes 55 seconds, click **Pause**, choose **Break**
-and set 20 minutes. Click the cup at 09:10. All ten minutes count toward Writing.
+Leave **Offer breaks on pause** enabled and start **Writing** at 09:00. After 9 minutes
+55 seconds, click **Pause**, choose **Break** and set 20 minutes. Click the cup at 09:10.
+All ten minutes count toward Writing.
 
 | Moment | Clock | Left reading | Right reading | Blue fill |
 | --- | --- | --- | --- | --- |
@@ -325,10 +335,11 @@ For manual checks with sample data, isolate the test app’s home directory from
 Run `./Tests/install.sh` to check the app icon, installation and updates in a temporary home
 folder without launching Stopwatch. Run `swift test` to check task creation from the timer
 and menu, idle rows, direct pauses, competing drafts, name validation, switching, per-task totals,
-fresh sessions, rounding, synchronized ticks, delayed choices, the break slider and confirmation,
-elapsed and allotted break time, the cup slide and its reversal, clicks, drags, placement,
-local time changes, calendar navigation, hover highlights and accessibility settings. Tests
-check compact and expanded task names, the menu bar icon and the blue fill at 1× and 2×.
+fresh sessions, rounding, synchronized ticks, changing the break setting during a choice or
+break, the slider and confirmation, elapsed and allotted break time, the cup slide and its
+reversal, clicks, drags, placement, local time changes, calendar navigation, hover highlights
+and accessibility settings. Tests check compact and expanded task names, the menu bar icon
+and the blue fill at 1× and 2×.
 
 Tests also cover database upgrades, one-second saves, shutdown and recovery. The
 [background save tests](Tests/StopwatchTests/AsyncStorageTests.swift) hold a real write open
