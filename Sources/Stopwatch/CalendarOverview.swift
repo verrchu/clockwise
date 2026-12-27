@@ -1,5 +1,125 @@
 import SwiftUI
 
+// Keep stable row IDs and a bounded document in both directions. Prepending
+// weeks in a live scroll can shift its leading edge and trigger yet more inserts.
+@MainActor
+final class CalendarRows: ObservableObject {
+    private let calendar: Calendar
+    let unit: Calendar.Component
+    let range = -52..<52
+    @Published private(set) var origin: Date
+    @Published var first: Int? = 0
+
+    init(calendar: Calendar, unit: Calendar.Component, start: Date) {
+        self.calendar = calendar
+        self.unit = unit
+        origin = start
+    }
+
+    func date(at offset: Int) -> Date {
+        calendar.date(byAdding: unit, value: offset, to: origin) ?? origin
+    }
+
+    func recenterIfNeeded() {
+        guard let first, abs(first) >= range.count / 4 else { return }
+        // Once the gesture and its momentum settle, move the visible week or
+        // year to the center of the document without moving it on screen.
+        origin = date(at: first)
+        self.first = 0
+    }
+}
+
+// A year fills the window. A deliberate short swipe should turn the page
+// without asking for half a window of travel or skipping years on a fast flick.
+struct YearPaging: ScrollTargetBehavior {
+    static func landing(from start: CGFloat, toward proposed: CGFloat, height: CGFloat) -> CGFloat {
+        guard height > 0 else { return proposed }
+        let current = (start / height).rounded()
+        let distance = (proposed - start) / height
+        let step: CGFloat = abs(distance) < 0.18 ? 0 : (distance > 0 ? 1 : -1)
+        return (current + step) * height
+    }
+
+    func updateTarget(_ target: inout ScrollTarget, context: TargetContext) {
+        target.rect.origin.y = Self.landing(
+            from: context.originalTarget.rect.minY, toward: target.rect.minY,
+            height: context.containerSize.height)
+        target.anchor = .top
+    }
+}
+
+// A mouse notch normally moves only a few points, less than the snap distance.
+// Match AppKit's line step to one visible row, leaving precise input to the scroll view.
+private struct WheelStep: NSViewRepresentable {
+    final class Marker: NSView {
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            updateStep()
+        }
+
+        override func setFrameSize(_ newSize: NSSize) {
+            super.setFrameSize(newSize)
+            updateStep()
+        }
+
+        func updateStep() {
+            if bounds.height > 0 { enclosingScrollView?.verticalLineScroll = bounds.height }
+        }
+    }
+
+    func makeNSView(context: Context) -> Marker { Marker() }
+    func updateNSView(_ view: Marker, context: Context) { view.updateStep() }
+}
+
+private struct OverviewRows<Row: View>: View {
+    @StateObject private var rows: CalendarRows
+    private let visibleCount: Int
+    private let onScroll: (Date) -> Void
+    private let row: (Date) -> Row
+
+    init(
+        calendar: Calendar, unit: Calendar.Component, start: Date, visibleCount: Int,
+        onScroll: @escaping (Date) -> Void, @ViewBuilder row: @escaping (Date) -> Row
+    ) {
+        _rows = StateObject(
+            wrappedValue: CalendarRows(calendar: calendar, unit: unit, start: start))
+        self.visibleCount = visibleCount
+        self.onScroll = onScroll
+        self.row = row
+    }
+
+    var body: some View {
+        ScrollView(.vertical) {
+            LazyVStack(spacing: 0) {
+                ForEach(rows.range, id: \.self) { offset in
+                    row(rows.date(at: offset))
+                        .containerRelativeFrame(.vertical, count: visibleCount, span: 1, spacing: 0)
+                }
+            }
+            .scrollTargetLayout()
+            .background {
+                WheelStep()
+                    .containerRelativeFrame(.vertical, count: visibleCount, span: 1, spacing: 0)
+                    .allowsHitTesting(false)
+            }
+        }
+        .scrollIndicators(.hidden)
+        .scrollTargetBehavior(
+            rows.unit == .year
+                ? AnyScrollTargetBehavior(YearPaging())
+                : AnyScrollTargetBehavior(.viewAligned(limitBehavior: .never, anchor: .top))
+        )
+        .scrollPosition(id: $rows.first, anchor: .top)
+        .onChange(of: rows.first) { _, offset in
+            guard let offset else { return }
+            onScroll(rows.date(at: offset))
+        }
+        .onScrollPhaseChange { _, phase in
+            if phase == .idle { rows.recenterIfNeeded() }
+        }
+    }
+}
+
 struct MonthGrid: View {
     @ObservedObject var navigation: CalendarNavigation
     let now: Date
@@ -21,15 +141,24 @@ struct MonthGrid: View {
                 }
             }
             .frame(height: 40)
-            ForEach(0..<(dates.count / 7), id: \.self) { row in
-                HStack(spacing: 0) {
-                    ForEach(0..<7) { column in
-                        day(dates[7 * row + column], column: column)
+            if let start = dates.first {
+                let count = 6
+                OverviewRows(
+                    calendar: calendar, unit: .weekOfYear, start: start, visibleCount: count,
+                    onScroll: { navigation.followWeeks(startingAt: $0, count: count) }
+                ) { first in
+                    HStack(spacing: 0) {
+                        ForEach(Array(calendar.week(containing: first).enumerated()), id: \.element)
+                        {
+                            column, date in
+                            day(date, column: column)
+                        }
+                    }
+                    .overlay(alignment: .top) {
+                        Rectangle().fill(CalendarColors.rule).frame(height: 1)
                     }
                 }
-                .overlay(alignment: .top) {
-                    Rectangle().fill(CalendarColors.rule).frame(height: 1)
-                }
+                .id(navigation.overviewRevision)
             }
         }
     }
@@ -71,8 +200,20 @@ struct YearGrid: View {
     let calendar: Calendar
 
     var body: some View {
-        let months = calendar.months(inYearOf: navigation.date)
-        VStack(spacing: 12) {
+        if let start = calendar.dateInterval(of: .year, for: navigation.date)?.start {
+            OverviewRows(
+                calendar: calendar, unit: .year, start: start, visibleCount: 1,
+                onScroll: navigation.followYear
+            ) { year in
+                page(year)
+            }
+            .id(navigation.overviewRevision)
+        }
+    }
+
+    private func page(_ year: Date) -> some View {
+        let months = calendar.months(inYearOf: year)
+        return VStack(spacing: 12) {
             ForEach(0..<(months.count / 4), id: \.self) { row in
                 HStack(spacing: 35) {
                     ForEach(0..<4) { column in

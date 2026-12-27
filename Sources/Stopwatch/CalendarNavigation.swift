@@ -32,6 +32,10 @@ final class CalendarNavigation: ObservableObject {
     @Published private(set) var date: Date
     @Published private(set) var returnToNow = 0
 
+    // A toolbar command starts a new grid at its destination. Following a scroll must
+    // leave the grid in place, even when it changes the month or year in the heading.
+    private(set) var overviewRevision = 0
+
     // Paging through February should bring January 31 back when reversing direction.
     private var preferredDay: Int?
 
@@ -41,6 +45,11 @@ final class CalendarNavigation: ObservableObject {
     }
 
     func step(_ delta: Int) {
+        overviewRevision += 1
+        advance(delta)
+    }
+
+    private func advance(_ delta: Int) {
         let origin = calendar.startOfDay(for: date)
         guard let destination = calendar.date(byAdding: mode.unit, value: delta, to: origin) else {
             return
@@ -59,12 +68,33 @@ final class CalendarNavigation: ObservableObject {
         preferredDay = desired
     }
 
+    func followWeeks(startingAt first: Date, count: Int) {
+        guard mode == .month, count > 0,
+            let middle = calendar.date(byAdding: .day, value: count * 7 / 2, to: first),
+            let end = calendar.date(byAdding: .weekOfYear, value: count, to: first)
+        else { return }
+        // Keep the selected day while it's still in the visible primary month.
+        guard
+            !(first..<end).contains(date)
+                || !calendar.isDate(date, equalTo: middle, toGranularity: .month)
+        else { return }
+        preferredDay = nil
+        date = middle
+    }
+
+    func followYear(_ start: Date) {
+        guard mode == .year else { return }
+        let delta = calendar.component(.year, from: start) - calendar.component(.year, from: date)
+        if delta != 0 { advance(delta) }
+    }
+
     func today() {
         show(.now, in: mode)
         returnToNow += 1
     }
 
     func show(_ destination: Date, in newMode: CalendarMode) {
+        overviewRevision += 1
         preferredDay = nil
         date = destination
         mode = newMode
