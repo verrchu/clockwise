@@ -21,10 +21,10 @@ struct CalendarTimeline: View {
     var body: some View {
         VStack(spacing: 0) {
             dateHeader
-            TimelineScroll(now: currentTime, returnToNow: navigation.returnToNow) {
+            TimelineScroll(now: currentTime, returnToNow: navigation.returnToNow) { pinned in
                 GeometryReader { area in
                     let height = area.size.height / 24
-                    hours(height: height)
+                    hours(height: height, pinned: pinned)
                         .background { columns }
                         .overlay(alignment: .topLeading) {
                             if let index = currentColumn {
@@ -93,11 +93,10 @@ struct CalendarTimeline: View {
         }
     }
 
-    private func hours(height: CGFloat) -> some View {
+    private func hours(height: CGFloat, pinned: ClosedRange<CGFloat>?) -> some View {
         let step = TimelineScale.labelStep(hourHeight: height)
-        let nowY = markerCenter(hour: height)
-        // The first label must sit below midnight. Omit it on tightly spaced grids.
-        let midnightFits = CGFloat(step) * height / 60 >= 28
+        let nowY = currentColumn == nil ? nil : markerCenter(hour: height)
+        let spacing = CGFloat(step) * height / 60
         return VStack(spacing: 0) {
             ForEach(0..<24) { hour in
                 ZStack(alignment: .topLeading) {
@@ -114,11 +113,9 @@ struct CalendarTimeline: View {
                     ForEach(Array(stride(from: 0, to: 60, by: step)), id: \.self) { minute in
                         let y = CGFloat(minute) * height / 60
                         let position = CGFloat(hour) * height + y
-                        let labelY = position == 0 ? 8 : position
-                        let visible =
-                            (position > 0 || midnightFits)
-                            && (currentColumn == nil || abs(labelY - nowY) > 18)
-                        tick(hour: hour, minute: minute, visible: visible, detailed: step < 60)
+                        let offset = TimelineScale.labelOffset(
+                            at: position, spacing: spacing, marker: nowY, pinned: pinned)
+                        tick(hour: hour, minute: minute, offset: offset, detailed: step < 60)
                             .offset(y: y)
                     }
                 }
@@ -127,7 +124,7 @@ struct CalendarTimeline: View {
         }
     }
 
-    private func tick(hour: Int, minute: Int, visible: Bool, detailed: Bool) -> some View {
+    private func tick(hour: Int, minute: Int, offset: CGFloat?, detailed: Bool) -> some View {
         let whole = minute == 0
         let minor = !minute.isMultiple(of: 15)
         let label =
@@ -140,8 +137,8 @@ struct CalendarTimeline: View {
                 .foregroundStyle(whole && detailed ? CalendarColors.ink : CalendarColors.quiet)
                 .padding(.trailing, 7)
                 .frame(width: gutter, alignment: .trailing)
-                .opacity(visible ? (minor ? 0.84 : 1) : 0)
-                .offset(y: hour == 0 && whole ? 8 : 0)
+                .opacity(offset == nil ? 0 : (minor ? 0.84 : 1))
+                .offset(y: offset ?? 0)
             Rectangle()
                 .fill(whole && detailed ? Color.white.opacity(0.24) : CalendarColors.rule)
                 .opacity(minor ? 0.66 : 1)

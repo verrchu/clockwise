@@ -38,6 +38,20 @@ struct TimelineScale {
         }
     }
 
+    // A row boundary can coincide with a viewport edge. Move only the label,
+    // leaving the grid, pointer anchor and current-time line at their exact positions.
+    static func labelOffset(
+        at y: CGFloat, spacing: CGFloat, marker: CGFloat?, pinned: ClosedRange<CGFloat>?
+    ) -> CGFloat? {
+        let top = pinned?.lowerBound ?? 0
+        if let pinned, abs(y - pinned.upperBound) < 8 { return nil }
+        if y < top - 0.5 && y > top - 8 { return nil }
+        let offset = abs(y - top) < 8 ? top + 8 - y : 0
+        guard spacing - offset >= 20 else { return nil }
+        if let marker, abs(y + offset - marker) <= 18 { return nil }
+        return offset
+    }
+
     func origin(for hour: CGFloat, at anchor: CGFloat, height: CGFloat) -> CGFloat {
         let scale = hourHeight(in: height)
         return max(0, min(24 * scale - height, hour * scale - anchor))
@@ -49,7 +63,7 @@ struct TimelineScale {
 struct TimelineScroll<Content: View>: NSViewRepresentable {
     let now: CGFloat
     let returnToNow: Int
-    @ViewBuilder var content: () -> Content
+    @ViewBuilder var content: (ClosedRange<CGFloat>?) -> Content
 
     func makeNSView(context: Context) -> TimelineScroller {
         let scroll = TimelineScroller()
@@ -58,14 +72,16 @@ struct TimelineScroll<Content: View>: NSViewRepresentable {
         scroll.horizontalScrollElasticity = .none
         scroll.verticalScrollElasticity = .automatic
         scroll.verticalLineScroll = 36
-        let host = NSHostingView(rootView: content())
+        let host = NSHostingView(rootView: content(nil))
         host.sizingOptions = []
         scroll.documentView = host
         return scroll
     }
 
     func updateNSView(_ scroll: TimelineScroller, context: Context) {
-        (scroll.documentView as? NSHostingView<Content>)?.rootView = content()
+        guard let host = scroll.documentView as? NSHostingView<Content> else { return }
+        scroll.onPin = { [weak host] edge in host?.rootView = content(edge) }
+        host.rootView = content(scroll.pinned)
         scroll.centerOnToday(now, request: returnToNow)
     }
 }
@@ -75,6 +91,25 @@ final class TimelineScroller: NSScrollView {
     private var previousSize = NSSize.zero
     private var lastRequest: Int?
     private var pendingHour: CGFloat?
+
+    var onPin: ((ClosedRange<CGFloat>?) -> Void)?
+    private(set) var pinned: ClosedRange<CGFloat>?
+
+    override func reflectScrolledClipView(_ clip: NSClipView) {
+        super.reflectScrolledClipView(clip)
+        guard let documentView, clip.bounds.height > 0 else { return }
+        let height = clip.bounds.height
+        let last = max(0, documentView.frame.height - height)
+        let top = min(last, max(0, clip.bounds.minY))
+        let edge = top == 0 || top == last ? top...(top + height) : nil
+        guard pinned != edge else { return }
+        pinned = edge
+        // AppKit also calls this during layout. Defer and ignore stale edge changes.
+        DispatchQueue.main.async { [weak self] in
+            guard let self, self.pinned == edge else { return }
+            self.onPin?(edge)
+        }
+    }
 
     func centerOnToday(_ hour: CGFloat, request: Int) {
         guard request != lastRequest else { return }

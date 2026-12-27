@@ -64,3 +64,20 @@ func calendarZoomKeepsTheTimeUnderThePointerAndReverses(anchor: CGFloat) {
         #expect(CGFloat(step) * height / 60 >= 20)
     }
 }
+
+@Test(arguments: [CGFloat(518), 622])
+func calendarZoomKeepsBoundaryLabelsWholeWithoutCrowdingTheClock(height: CGFloat) {
+    let first = CGFloat(0)...height
+    let last = (23 * height)...(24 * height)
+    func offset(_ y: CGFloat, pinned: ClosedRange<CGFloat>?, marker: CGFloat? = nil) -> CGFloat? {
+        TimelineScale.labelOffset(at: y, spacing: height / 12, marker: marker, pinned: pinned)
+    }
+    #expect(offset(0, pinned: first) == 8)
+    #expect(offset(height, pinned: first) == nil)
+    #expect(offset(height, pinned: nil) == 0)
+    #expect(offset(last.lowerBound, pinned: last) == 8)
+    #expect(offset(last.lowerBound, pinned: last, marker: last.lowerBound + 24) == nil)
+    #expect(offset(last.lowerBound + height / 4, pinned: last) == 0)
+    #expect(
+        TimelineScale.labelOffset(at: 0, spacing: height / 24, marker: nil, pinned: first) == nil)
+}
