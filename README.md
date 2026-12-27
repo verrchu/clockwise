@@ -375,6 +375,10 @@ cover the launch preference, early reopen requests, window bounds and menu comma
 paging, leap days and repeated changes of scroll direction.
 [Calendar appearance tests](Tests/StopwatchTests/CalendarAppearanceTests.swift) check the
 compact header, timeline spacing, weekday and weekend digits, today’s ring and glass tint.
+[History reader tests](Tests/StopwatchTests/WorkHistoryTests.swift) cover overlapping work,
+breaks, exact switches and recovery.
+[Calendar history tests](Tests/StopwatchTests/CalendarHistoryTests.swift) check local days,
+bounded queries, visibility, live readings and failed reads.
 
 Tests also cover database upgrades, one-second saves, shutdown and recovery. The
 [background save tests](Tests/StopwatchTests/AsyncStorageTests.swift) hold a real write open

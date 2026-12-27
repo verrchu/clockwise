@@ -315,6 +315,15 @@ func failedCheckpointOrFinalSaveDuringQuit(failedAt: Int, retry: Bool) async thr
     let token = session.workHistoryChanges.sink { changes.append($0) }
     defer { token.cancel() }
     let range = midnight..<midnight.addingTimeInterval(60)
+    let navigation = CalendarNavigation(date: midnight)
+    let source = CalendarHistorySource(navigation: navigation, session: session, now: { wall })
+    source.setVisible(true)
+    let stale = try #require(source.pending)
+    await Task.yield()
+    navigation.step(1)
+    let away = try #require(source.pending)
+    navigation.step(-1)
+    #expect(stale.isCancelled && away.isCancelled)
     let obsolete = Task { try await session.workHistory(in: range) }
     await Task.yield()
     obsolete.cancel()
@@ -325,8 +334,12 @@ func failedCheckpointOrFinalSaveDuringQuit(failedAt: Int, retry: Bool) async thr
     await #expect(throws: CancellationError.self) { try await obsolete.value }
     #expect(await session.flush())
     #expect(changes == [1, 2, 3])
+    await source.pending?.value
+    #expect(!source.failed && !source.history.hasLiveSession)
     let saved = try await session.workHistory(in: range)
     try #require(saved.map(\.name) == ["Writing", "Reading"])
+    #expect(source.history.sessions(on: midnight) == saved)
+    source.setVisible(false)
     #expect(saved.last?.end == wall)
     let boundary = midnight.addingTimeInterval(10)
     #expect(try await session.workHistory(in: midnight..<boundary) == [saved[0]])

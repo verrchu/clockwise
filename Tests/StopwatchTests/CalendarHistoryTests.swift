@@ -85,3 +85,105 @@ private func work(
     #expect(fragments == [15, 14, 15])
     #expect(fragments.reduce(0, +) == session.elapsedSeconds(at: midnight))
 }
+
+@Test func calendarHistoryBoundsQueriesToLocalDaysAndNeighboringOverviewPages() throws {
+    func query(_ mode: CalendarMode, calendar: Calendar = utc) throws -> CalendarHistoryRequest {
+        try #require(
+            CalendarHistoryRequest(
+                date: midnight, mode: mode, calendar: calendar, now: midnight, revision: 1))
+    }
+    let day = try query(.day)
+    #expect(day.range == midnight..<midnight.addingTimeInterval(86400))
+    let week = try query(.week)
+    #expect(week.range.contains(midnight))
+    #expect(week.range.upperBound.timeIntervalSince(week.range.lowerBound) == 7 * 86400)
+    for mode in [CalendarMode.month, .year] {
+        let padded = try query(mode)
+        #expect(padded.range.lowerBound == utc.date(byAdding: mode.unit, value: -1, to: midnight))
+        #expect(padded.range.upperBound == utc.date(byAdding: mode.unit, value: 2, to: midnight))
+    }
+    var western = utc
+    western.timeZone = try #require(TimeZone(identifier: "America/Los_Angeles"))
+    let shifted = try query(.day, calendar: western)
+    #expect(shifted.today != day.today)
+    #expect(shifted.range.upperBound == midnight.addingTimeInterval(8 * 3600))
+}
+
+@MainActor
+@Test func calendarHistoryFollowsMenuActionsAndRetriesFailedReads() async throws {
+    let folder = TestFolder()
+    defer { folder.remove() }
+    var wall = midnight
+    let session = try await TimerSession(directory: folder.directory, wallTime: { wall })
+    let menu = TaskMenuView(session: session, showMainWindow: {}, showSettings: {}, dismiss: {})
+    let navigation = CalendarNavigation(date: wall, calendar: utc)
+    let source = CalendarHistorySource(navigation: navigation, session: session, now: { wall })
+    source.setVisible(true)
+    let first = try #require(source.pending)
+    #expect(session.addIdleTask("Writing"))
+    #expect(await session.flush())
+    #expect(source.pending == first)
+    menu.select("Writing")
+    #expect(await session.flush())
+    await source.pending?.value
+    #expect(source.history.hasLiveSession)
+    source.setVisible(false)
+    #expect(!source.history.hasLiveSession)
+    wall.addTimeInterval(240)
+    menu.select("Writing", pause: true)
+    #expect(await session.flush())
+    #expect(source.pending == nil)
+    source.setVisible(true)
+    await source.pending?.value
+    #expect(source.history.sessions(on: wall).first?.end == wall)
+
+    try FileManager.default.setAttributes(
+        [.posixPermissions: 0o400], ofItemAtPath: folder.file.path)
+    navigation.mode = .month
+    await source.pending?.value
+    #expect(source.failed)
+    #expect(source.history.sessions(on: wall).isEmpty)
+    try FileManager.default.setAttributes(
+        [.posixPermissions: 0o600], ofItemAtPath: folder.file.path)
+    source.retry()
+    await source.pending?.value
+    #expect(!source.failed)
+    #expect(source.history.sessions(on: wall).first?.end == wall)
+    let retry = source.pending
+    navigation.show(wall.addingTimeInterval(86400), in: .month)
+    #expect(source.pending == retry)
+    source.setVisible(false)
+    #expect(await session.finish().value)
+}
+
+@MainActor
+@Test func calendarHistoryRefreshesAtLocalMidnightWithoutPollingCheckpoints() async throws {
+    let folder = TestFolder()
+    defer { folder.remove() }
+    var wall = midnight.addingTimeInterval(-5)
+    let session = try await TimerSession(directory: folder.directory, wallTime: { wall })
+    let navigation = CalendarNavigation(date: midnight, calendar: utc)
+    navigation.mode = .day
+    let source = CalendarHistorySource(navigation: navigation, session: session, now: { wall })
+    let start = ContinuousClock.now + .seconds(60)
+    #expect(session.addTask("Writing", at: start))
+    #expect(await session.flush())
+    source.setVisible(true)
+    let first = try #require(source.pending)
+    await first.value
+    #expect(source.history.sessions(on: midnight).isEmpty)
+    for seconds in 1...4 {
+        wall.addTimeInterval(1)
+        session.checkpoint(at: start + .seconds(seconds))
+        #expect(await session.flush())
+        source.refreshCalendar()
+        #expect(source.pending == first)
+    }
+    wall = midnight
+    source.refreshCalendar()
+    await source.pending?.value
+    #expect(source.history.hasLiveSession)
+    #expect(source.history.sessions(on: midnight).map(\.name) == ["Writing"])
+    source.setVisible(false)
+    #expect(await session.finish(at: start + .seconds(5)).value)
+}

@@ -2,12 +2,14 @@ import SwiftUI
 
 final class CalendarWindow: NSWindow {
     let navigation = CalendarNavigation()
+    private let history: CalendarHistorySource
 
     private static func minimumSize(in area: NSRect) -> NSSize {
         NSSize(width: min(970, area.width), height: min(632, area.height))
     }
 
-    init(visibleFrame: NSRect) {
+    init(visibleFrame: NSRect, session: TimerSession? = nil) {
+        history = CalendarHistorySource(navigation: navigation, session: session)
         let minimum = Self.minimumSize(in: visibleFrame)
         let size = NSSize(
             width: max(minimum.width, min(1170, visibleFrame.width - 36)),
@@ -27,7 +29,7 @@ final class CalendarWindow: NSWindow {
         backgroundColor = .clear
         collectionBehavior = [.moveToActiveSpace]
         let view = NSHostingView(
-            rootView: CalendarBoard(navigation: navigation)
+            rootView: CalendarBoard(navigation: navigation, source: history)
                 .environment(\.appearsActive, true)
                 .ignoresSafeArea())
         view.sizingOptions = []
@@ -43,6 +45,13 @@ final class CalendarWindow: NSWindow {
             NSPoint(
                 x: floor(visibleFrame.midX - frame.width / 2),
                 y: floor(visibleFrame.midY - frame.height / 2)))
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(visibilityChanged),
+            name: NSWindow.didChangeOcclusionStateNotification, object: self)
+    }
+
+    @objc private func visibilityChanged() {
+        history.setVisible(occlusionState.contains(.visible))
     }
 
     // The saved display may be smaller or disconnected when the window opens again.

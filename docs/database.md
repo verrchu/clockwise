@@ -88,6 +88,24 @@ A failed save pauses the queue. **Retry** repeats the same event with both origi
 [concurrency study](../research/grdb-concurrency.md) and
 [delayed-write tests](../Tests/StopwatchTests/AsyncStorageTests.swift).
 
+## Reading work for the calendar
+
+The [history source](../Sources/Stopwatch/CalendarHistorySource.swift) reads the visible day
+or week. Month and Year also load one neighboring page on each side for scrolling. It uses
+the existing GRDB queue and reads only work rows that overlap the requested dates. The range
+includes its start and excludes its end. Two sessions can meet at a boundary without overlapping.
+The [local day index](../Sources/Stopwatch/CalendarHistory.swift) keeps each row’s original ID
+and timestamps. A session crossing midnight contributes to each day it touches. Splitting the
+measured duration at the same rounded boundary on both sides preserves the recorded total.
+If the wall clock moved back past the start, the measured duration determines placement.
+
+While the window is visible, the source refreshes after a committed transition, a change of
+date range or time zone, or local midnight. It discards superseded reads. Hiding the window
+cancels pending work and drops its subscription. Showing it again loads the latest revision.
+An active row uses the timer’s monotonic start for its elapsed reading. Checkpoints never
+trigger a reload. A failed read clears the history and exposes a retry action without sharing
+SQLite diagnostics or task data.
+
 ## Add a migration
 
 1. Add the next numbered UTF-8 SQL file under [Migrations](../Sources/Stopwatch/Migrations/),
