@@ -34,7 +34,42 @@
 | [Menu glass][glass82] | [Signal a break (#100)][i100] | [Steaming cup][cup100] |
 | [Steaming cup][cup100] | [Save tasks locally (#74)][i74] | [Saved tasks][saved74] |
 | [Saved tasks][saved74] | [Adopt GRDB (#107)][i107] | [GRDB storage][grdb107] |
-| [GRDB storage][grdb107] | [Save in the background (#108)][i108] | **[Background saves][async108] (current)** |
+| [GRDB storage][grdb107] | [Save in the background (#108)][i108] | [Background saves][async108] |
+| [Background saves][async108] | [Browse dates (#122)][i122] | **[Calendar Demo][calendar122] (current)** |
+
+## 27 December 2026
+
+### Calendar Demo
+
+[Issue #122][i122] adds **Calendar Demo** above **Quit** in the [previous version’s][async108]
+task menu. It opens a resizable dark window in Week. Choose it again to bring that window
+forward or restore it after minimizing. Closing the window leaves tracking unchanged.
+[Source at `a698fad`][s122]
+
+![Writing runs while the menu offers Calendar Demo above Quit][c122menu]
+
+![Week view with seven empty columns, muted weekends and a red line at the local time][c122week]
+
+- **Calendar** — Switch between Day, Week, Month and Year with the centered buttons or
+  **⌘1** through **⌘4**. The chevrons and arrow keys move one period at a time. **Today**
+  or **⌘T** returns to the current local date. Scroll through the hours in Day or Week.
+  Click a date to open Day or a month name in Year to open Month. The calendar stays empty
+  of tasks, sessions, breaks and events. Stopwatch asks for no access to Apple Calendar.
+- **Timers** — A dark glass timer floats on every display across Spaces. Drag each one
+  independently. A local 24-hour clock sits beside the task name. With no selected task,
+  both readings show `--:--:--` and **Play** is disabled.
+- **Tasks** — **Create Task** on the timer starts a named task. The menu bar list adds
+  idle tasks and shows their totals. **Play** starts a fresh session and pauses any other
+  task. Session and Task total tick together in `HH:MM:SS`.
+- **Pauses and breaks** — **Pause** in the list stops work immediately. The timer keeps
+  counting while you choose **Back**, **Pause** or **Break**. Set 5 to 60 minutes in
+  five-minute steps and click the cup. A steaming cup and blue fill mark the break.
+  Elapsed keeps counting past Allotted until **Play** or a switch. Breaks add no work.
+- **Saving and quitting** — Stopwatch saves locally each second, on task changes and on
+  quit. A failed save offers **Retry** or **Quit Without Saving**. **Quit** in the list
+  or **Quit Stopwatch** on the timer stops tracking while pending saves finish. Reopen
+  to see the last tracked task paused with its saved readings. Time while closed adds
+  nothing. A list of only idle tasks comes back without a selection.
 
 ## 26 December 2026
 
@@ -977,10 +1012,13 @@ button to start, stop and resume. There was no app to run yet.
 [progress]: #elapsed-and-allotted-break-time
 [glass82]: #lighter-glass-in-the-task-menu
 [cup100]: #steaming-cup-during-breaks
+[calendar122]: #calendar-demo
 [async108]: #background-saves
 [grdb107]: #local-storage-with-grdb
 [saved74]: #saved-tasks-and-sessions
 [study]: research/volume-bubble.md#comparing-c-in-light-mode
+[c122menu]: docs/changelog/issue-122-menu.png
+[c122week]: docs/changelog/issue-122-calendar-week.png
 [c74before]: docs/changelog/issue-74-before-quit.png
 [c74after]: docs/changelog/issue-74-restored.png
 [c100start]: docs/changelog/issue-100-break.png
@@ -1018,6 +1056,7 @@ button to start, stop and resume. There was no app to run yet.
 [shadow-free]: docs/changelog/pr-14-shadow-free.png
 [floating]: docs/changelog/pr-6-floating-timer.png
 [glass]: research/images/native-comparison.png
+[s122]: https://github.com/verrchu/stopwatch/tree/a698fadcc4fc2caed42016ba5b6ffcc9b54af4f4
 [s108]: https://github.com/verrchu/stopwatch/tree/fc95a9b501b040fb7ee7b3760f4c9adb18fdb839
 [s107]: https://github.com/verrchu/stopwatch/tree/08afe1f97e4723bf8fe9eb4643531b4bf4aac733
 [s100]: https://github.com/verrchu/stopwatch/tree/f76e706eeab83971014eb1da3ec7e432b2bdc3ff
@@ -1056,6 +1095,7 @@ button to start, stop and resume. There was no app to run yet.
 [p17]: https://github.com/verrchu/stopwatch/pull/17
 [p14]: https://github.com/verrchu/stopwatch/pull/14
 [p6]: https://github.com/verrchu/stopwatch/pull/6
+[i122]: https://github.com/verrchu/stopwatch/issues/122
 [i108]: https://github.com/verrchu/stopwatch/issues/108
 [i107]: https://github.com/verrchu/stopwatch/issues/107
 [i100]: https://github.com/verrchu/stopwatch/issues/100

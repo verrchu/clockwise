@@ -1,11 +1,12 @@
 import SwiftUI
 
 @MainActor
-final class TimerMenu: NSObject, NSPopoverDelegate {
+final class TimerMenu: NSObject, NSPopoverDelegate, NSWindowDelegate {
     private let name = "Stopwatch"
     private let session: TimerSession
     let icon: NSImage
     let popover = NSPopover()
+    private(set) var calendarWindow: CalendarWindow?
 
     init(session: TimerSession) {
         self.session = session
@@ -54,9 +55,10 @@ final class TimerMenu: NSObject, NSPopoverDelegate {
             return
         }
 
-        let menu = TaskMenuView(session: session) { [weak self] in
-            self?.popover.performClose(nil)
-        }
+        let menu = TaskMenuView(
+            session: session,
+            showCalendar: { [weak self] in self?.showCalendar() },
+            dismiss: { [weak self] in self?.popover.performClose(nil) })
         let host = NSHostingController(rootView: menu)
         host.sizingOptions = [.preferredContentSize]
         popover.contentViewController = host
@@ -65,6 +67,24 @@ final class TimerMenu: NSObject, NSPopoverDelegate {
         // The timer floats in the same corner. Keep its menu above it and ready for typing.
         host.view.window?.level = .popUpMenu
         host.view.window?.makeKey()
+    }
+
+    func showCalendar() {
+        let screen = popover.contentViewController?.view.window?.screen ?? NSScreen.main
+        popover.performClose(nil)
+        if calendarWindow == nil, let screen {
+            let window = CalendarWindow(visibleFrame: screen.visibleFrame)
+            window.delegate = self
+            calendarWindow = window
+        }
+        guard let calendarWindow else { return }
+        if calendarWindow.isMiniaturized { calendarWindow.deminiaturize(nil) }
+        NSApp.activate()
+        calendarWindow.makeKeyAndOrderFront(nil)
+    }
+
+    func windowWillClose(_ notification: Notification) {
+        if notification.object as? CalendarWindow === calendarWindow { calendarWindow = nil }
     }
 
     func popoverDidClose(_ notification: Notification) {

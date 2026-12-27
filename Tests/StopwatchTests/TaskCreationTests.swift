@@ -111,7 +111,8 @@ import Testing
 @MainActor
 @Test func emptyMenuExpandsInPlaceWhenTheFirstTaskAppears() {
     let session = TimerSession()
-    let host = NSHostingView(rootView: TaskMenuView(session: session) {})
+    let host = NSHostingView(
+        rootView: TaskMenuView(session: session, showCalendar: {}, dismiss: {}))
     let empty = host.fittingSize
     host.frame.size = empty
     host.layoutSubtreeIfNeeded()
@@ -120,5 +121,10 @@ import Testing
     let populated = host.fittingSize
     #expect(empty.width == 356)
     #expect(empty.height < populated.height)
-    #expect(populated == NSHostingView(rootView: TaskMenuView(session: session) {}).fittingSize)
+    #expect(
+        populated
+            == NSHostingView(
+                rootView: TaskMenuView(session: session, showCalendar: {}, dismiss: {})
+            )
+            .fittingSize)
 }
