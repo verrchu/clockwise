@@ -392,6 +392,39 @@ func clockTaskNameAndHeaderDragWithoutChangingTheTimer(x: Int) throws {
     #expect(BreakPickerLayout.minutes(at: 800) == 60)
 }
 
+@Test(arguments: [1, 18, 45, 72] as [CGFloat])
+func titleGrowthLeavesAllActionsAndDragsAtTheVisiblePositions(extra: CGFloat) throws {
+    for timer in [running, stopped, choosing, picking, onBreak] {
+        let compact = TimerView.size(for: timer)
+        let size = CGSize(width: compact.width, height: compact.height + extra)
+        let frame = CGRect(origin: .zero, size: size)
+        let offset = compact.width - TimerView.size.width
+        let title = TimerShape.titleFrame(in: size)
+        for x: CGFloat in [44, 93, 163, 238.5, 361] {
+            let point = CGPoint(x: offset + x, y: 48)
+            let action = TimerShape.action(at: point, in: compact, for: timer, editing: false)
+            #expect(TimerShape.action(at: point, in: size, for: timer, editing: false) == action)
+            let header = CGPoint(x: offset + x, y: 48 + extra)
+            if title.contains(header) {
+                #expect(TimerShape.action(at: header, in: size, for: timer, editing: false) == nil)
+            }
+        }
+        let down = try mouse(.leftMouseDown, title.midX, title.midY)
+        let drag = try mouse(.leftMouseDragged, title.midX + 8, title.midY)
+        let up = try mouse(.leftMouseUp, title.midX, title.midY)
+        var press = TimerPress()
+        #expect(press.handle(down, in: frame, for: timer) == .consume)
+        #expect(press.isPressed)
+        #expect(press.handle(drag, in: frame, for: timer) == .drag(frame.offsetBy(dx: 8, dy: 0)))
+        #expect(press.handle(up, in: frame, for: timer) == .consume)
+        #expect(!press.isPressed)
+        if timer.breakStart != nil {
+            #expect(TimerShape.contains(windowPoint: CGPoint(x: 44, y: 48), in: size))
+            #expect(!TimerShape.contains(windowPoint: CGPoint(x: 44, y: size.height - 1), in: size))
+        }
+    }
+}
+
 @Test func cupAndValueDoNotActLikeTheOldBreakAndPauseButtons() throws {
     for x: CGFloat in [73, 93, 113] {
         #expect(try click(x, 48, timer: picking) == .perform(.takeBreak))

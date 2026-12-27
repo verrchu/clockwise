@@ -215,12 +215,13 @@ struct TimerView: View {
                 }
             }
             .modifier(TimerGlass())
+            .help("Drag to move. Control-click to quit.")
         }
         .padding([.horizontal, .bottom], TimerShape.margin)
         .padding(.top, 1)
         .modifier(TimerGlass(shape: TimerShape.enclosure))
         .padding(.leading, status.breakTime == nil ? 0 : TimerShape.cupWidth)
-        .background {
+        .background(alignment: .bottomLeading) {
             if status.breakTime != nil { BreakCup() }
         }
         .foregroundStyle(.white)
@@ -229,7 +230,6 @@ struct TimerView: View {
         .environment(\.layoutDirection, .leftToRight)
         .environment(\.appearsActive, true)
         .disabled(!session.acceptsChanges)
-        .help("Drag to move. Control-click to quit.")
         .contextMenu {
             Button("Quit Stopwatch") { NSApp.terminate(nil) }
         }
@@ -244,22 +244,18 @@ struct TimerView: View {
                 .frame(width: TimerShape.clockWidth)
                 .accessibilityLabel("Local time")
                 .accessibilityValue(clock.time)
+                .help("Drag to move. Control-click to quit.")
             Rectangle().fill(.white.opacity(0.23)).frame(width: 1, height: 24)
                 .accessibilityHidden(true)
             if let name = session.selectedTask {
-                Text(verbatim: name)
-                    .font(.system(size: 23, weight: .medium))
-                    .lineLimit(1)
-                    .truncationMode(.middle)
-                    .help(name)
-                    .accessibilityHidden(true)
-                Spacer(minLength: 0)
+                TimerTitle(name: name)
             } else {
                 FirstTaskView(editor: editor, session: session)
             }
         }
         .padding(.horizontal, TimerShape.headerInset)
-        .frame(width: TimerShape.capsule.width, height: TimerShape.headerHeight)
+        .frame(width: TimerShape.capsule.width)
+        .frame(minHeight: TimerShape.headerHeight, idealHeight: TimerShape.headerHeight)
     }
 
     private func readings(

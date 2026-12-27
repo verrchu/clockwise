@@ -22,7 +22,7 @@ final class TimerSession: ObservableObject {
     }
 
     @Published private var sample = Sample()
-    private let breakChanged = PassthroughSubject<Void, Never>()
+    private let panelChanged = PassthroughSubject<Void, Never>()
     private var updates: Task<Void, Never>?
 
     private let store: SessionStore?
@@ -71,7 +71,7 @@ final class TimerSession: ObservableObject {
         $sample.compactMap(\.selected).first()
     }
 
-    var breakChanges: some Publisher<Void, Never> { breakChanged }
+    var panelChanges: some Publisher<Void, Never> { panelChanged }
 
     func validatedTaskName(_ draft: String) -> String? {
         validatedName(draft, among: tasks)
@@ -226,11 +226,11 @@ final class TimerSession: ObservableObject {
     private func publish(_ state: Sample, at now: ContinuousClock.Instant, keepTick: Bool = false) {
         var next = state
         next.now = now
-        let previousBreak = timer.breakStart
+        let resize = next.selected != selectedTask || next.timer.breakStart != timer.breakStart
         sample = next
         // Resizing a panel immediately lays out its SwiftUI view. The new sample must be
         // readable first, otherwise the picker can remain visible until the next tick.
-        if previousBreak != timer.breakStart { breakChanged.send() }
+        if resize { panelChanged.send() }
         if keepTick { return }
         updates?.cancel()
         guard next.timer.nextDisplayChange(after: now) != nil else { return }
