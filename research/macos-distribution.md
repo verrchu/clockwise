@@ -4,7 +4,8 @@
 [README](../README.md#run-the-timer) for the current `./install.sh` instructions.
 
 For future downloads, attach a ZIP containing a signed, notarized app to a GitHub Release.
-The release process below is a recommendation only.
+This was the recommendation on 24 December. See the [27 December comparison](publishing.md)
+for current costs, Homebrew and a proposed approach that starts with source releases.
 
 ## Local builds
 

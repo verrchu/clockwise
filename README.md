@@ -67,8 +67,8 @@ task list. Stopwatch leaves the old `stopwatch.sqlite` file in place. It saves n
 **Updating from a version that kept tasks in memory?** Write down any readings you need
 before quitting that version. It clears them on quit, so the new version starts empty.
 
-See [installation and distribution options](research/macos-distribution.md) for the proposed
-GitHub download.
+The [publishing comparison](research/publishing.md) covers proposed downloads, Homebrew
+and the Mac App Store. For now, install from source as described above.
 
 ## Start or switch tasks
 
