@@ -68,9 +68,9 @@ repository root, run
 ./install.sh
 ```
 
-The first build needs internet access to download [GRDB](https://github.com/groue/GRDB.swift)
-through Swift Package Manager. The installed app uses the SQLite library included with macOS
-and works offline.
+The first build needs internet access. Swift Package Manager fetches
+[GRDB](https://github.com/groue/GRDB.swift) and resolves the test dependencies too. The
+installed app uses the SQLite library included with macOS and works offline.
 
 The script builds Stopwatch and installs it at `~/Applications/Stopwatch.app` on this Mac.
 It creates your Applications folder if needed, requires no administrator access and never
@@ -385,13 +385,19 @@ updates your installed copy.
 also explains how to enable the optional pre-commit check for this clone.
 
 See the [database diagram and migration guide](docs/database.md). [Package.resolved](Package.resolved)
-pins the GRDB revision. Swift Package Manager embeds the SQL scripts in the app, and GRDB
+pins GRDB and the test dependencies. Swift Package Manager embeds the SQL scripts, and GRDB
 records the completed migrations in the database. Storage tests use temporary directories.
 For manual checks with sample data, isolate the test app’s home directory from your own.
 
 Run `./Tests/install.sh` to check the Dock policy, icon, installation and updates in a temporary
-home without launching Stopwatch. Run `swift test` to check task creation from the timer
-and menu, idle rows, direct pauses, competing drafts, name validation, switching, per-task totals,
+home without launching Stopwatch. Running `swift test` requires full Xcode because the
+test-only [SnapshotTesting](https://github.com/pointfreeco/swift-snapshot-testing) library
+imports XCTest. The standalone Command Line Tools still suffice to build and install Stopwatch.
+See [visual regression tests](GUIDELINES.md#visual-regression-tests) for toolchain selection,
+image comparisons and updating references.
+
+Run `swift test` to check task creation from the timer and menu, idle rows, direct pauses,
+competing drafts, name validation, switching, per-task totals,
 fresh sessions, rounding, synchronized ticks, changing the break setting during a choice or
 break, the slider and confirmation, elapsed and allotted break time, the cup slide and its
 reversal, clicks, drags, placement, local time changes, calendar navigation, hover highlights
