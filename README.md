@@ -10,12 +10,12 @@ Choose **Break** to plan 5 to 60 minutes away. Click the small cup to start the 
 A large steaming cup appears beside the elapsed and allotted times. Choose **Pause**
 to stop without tracking time away.
 
-![Writing has a 3-minute session and 13 minutes of work. Reading has 5 minutes.][tasks]
+![Writing at 3 minutes this session and 13 total, with Calendar Demo above Quit in the menu][tasks]
 
-[See the current app](CHANGELOG.md#background-saves) or
+[See the current app](CHANGELOG.md#calendar-demo) or
 [browse the full history](CHANGELOG.md) to compare layouts, controls and behavior over time.
 
-[tasks]: docs/changelog/issue-74-before-quit.png
+[tasks]: docs/changelog/issue-122-menu.png
 
 ## Product commitments
 
@@ -51,8 +51,9 @@ mint beam crossing two rings on a dark blue square. Double-click it to open the 
 A Liquid Glass timer appears near the top right of each display. In the menu bar, look for
 the same rings and beam in one color. Click that icon to open the task menu.
 
-Stopwatch has no main window. Launching it doesn’t add it to the Dock. If you drag Stopwatch
-from Finder to the Dock, the shortcut uses the same icon as Finder.
+The [Calendar Demo](#calendar-demo) window opens only when you choose it in the menu.
+Stopwatch leaves its app icon out of the Dock, even with the calendar open. If you drag
+Stopwatch from Finder to the Dock, the shortcut uses the same icon as Finder.
 
 **To update**, get the latest source and run `./install.sh` again. If the installed copy is
 running, the script stops. Choose **Quit** in the Stopwatch menu, rerun `./install.sh`
@@ -100,6 +101,26 @@ For example, write for 10 minutes, read for 5 and write for 3 more. The timer sh
 **Writing**, Session `00:03:00` and Task total `00:13:00`. Reading stays at `00:05:00`
 in the menu. See the [original task switching mockups](research/task-switching.md).
 
+## Calendar Demo
+
+Choose **Calendar Demo** in the menu bar list to open a resizable dark window in **Week**.
+Choosing it again brings the same window forward, even if you minimized it. Close the window
+with **⌘W** or the red close button. Tracking continues, and the next demo opens in Week.
+
+- Switch between **Day**, **Week**, **Month** and **Year** with the buttons at the top or
+  **⌘1** through **⌘4**. Each view keeps the same date in sight.
+- Use the chevrons or the left and right arrow keys to move by one day, week, month or year.
+  Choose **Today** or press **⌘T** to return to the current local date.
+- Scroll the hours in Day or Week. A red line marks the current time when today is in view.
+- Click a date in Week, Month or Year to open Day. Click a month name in Year to open Month.
+
+The demo shows local dates and times only. It leaves tasks, sessions and breaks out of the
+calendar and never requests access to Apple Calendar.
+
+![Dark Week view with seven empty day columns and a red line marking the local time][calendar]
+
+[calendar]: docs/changelog/issue-122-calendar-week.png
+
 ## Saved tasks
 
 Stopwatch saves tasks, work and breaks in the background. It saves each new task, each second
@@ -117,7 +138,7 @@ On reopening, the last task you tracked is paused. **Session** shows its last st
 work, even if you quit during a break. **Play** starts at zero and keeps **Task total**.
 If you’ve created tasks but never started one, the list returns with no task selected.
 
-![Writing paused with a 3-minute Session and 13-minute total. Reading still has 5 minutes.][restored]
+See [Writing paused after reopening][restored] in the first version with saved tasks.
 
 Stopwatch keeps its SQLite database at
 `~/Library/Application Support/com.github.verrchu.stopwatch/tracking.sqlite`.
@@ -233,7 +254,7 @@ sleeps, the active work or break timer includes that time. Paused readings stay 
 - To quit, click the Stopwatch icon in the macOS menu bar and choose **Quit**. You can also
   Control-click or right-click the overlay and choose **Quit Stopwatch**.
 
-Quitting closes all overlays and ends any active work session or break.
+Quitting closes the timers and any open calendar, ending the active work session or break.
 
 ## Example workflow
 
@@ -275,7 +296,8 @@ folder without launching Stopwatch. Run `swift test` to check task creation from
 and menu, idle rows, direct pauses, competing drafts, name validation, switching, per-task totals,
 fresh sessions, rounding, synchronized ticks, delayed choices, the break slider and confirmation,
 elapsed and allotted break time, the blue fill at 1× and 2×, clicks, drags, placement, local
-time changes, the menu bar icon at 1× and 2×, hover highlights and accessibility settings.
+time changes, calendar navigation, the menu bar icon at 1× and 2×, hover highlights and
+accessibility settings.
 Tests also cover database upgrades, one-second saves, shutdown and recovery. The
 [background save tests](Tests/StopwatchTests/AsyncStorageTests.swift) hold a real write open
 while the timer advances, switches tasks and quits. They also check slow startup, retries,
