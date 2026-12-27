@@ -79,7 +79,7 @@ Keep the [issue status](#issue-status) current at each handoff.
    `Closes #42`. When ready for review, [run the PR checks](#manual-pr-checks) and post the
    passing run URL and full head commit SHA on the PR. Send the coordinator both links and the SHA.
 3. **Review independently.** The coordinator spawns a separate reviewing agent with the issue, PR
-   and exact head SHA. The reviewer verifies the run against that SHA, reads the issue and diff,
+   and exact head SHA. The reviewer verifies the status and run, reads the issue and diff,
    checks the acceptance criteria and [documentation](#keep-documentation-current), then posts
    findings on the PR. The reviewer may inspect the same slot read-only while the implementer
    pauses edits. Confirm that its HEAD matches the revision under review.
@@ -88,7 +88,7 @@ Keep the [issue status](#issue-status) current at each handoff.
    same revision. Record the reviewer's decision and the implementer's agreement on the PR
    with the final SHA. Any later push needs another review.
 5. **Merge.** Once feedback is resolved and all required checks pass, the implementer verifies
-   that the run, review and current PR head still match. The implementer merges with
+   that the status, run, review and current PR head still match. The implementer merges with
    `gh pr merge`, setting `--match-head-commit` to the reviewed SHA and supplying a compliant
    `--subject` and `--body` for a squash or merge commit.
    Verify the merge and issue closure, then return the slot to the coordinator.
@@ -99,10 +99,11 @@ SHA. Respect branch protection and any required approvals.
 
 ## Manual PR checks
 
-Every PR into `main` needs a successful **Stopwatch PR checks** job from GitHub Actions.
-The [workflow](.github/workflows/pr-checks.yml) checks Swift formatting and runs the full Swift
-suite, including unit, database and [snapshot tests](#visual-regression-tests). Only a manual
-dispatch starts it. Opening a PR, pushing commits or posting a comment does not.
+Every PR into `main` requires the **Stopwatch PR checks** commit status from GitHub Actions.
+The [workflow](.github/workflows/pr-checks.yml) reports the result of Swift formatting and
+the full Swift suite, including unit, database and [snapshot tests](#visual-regression-tests).
+The macOS job alone [cannot satisfy the rule][manual-jobs]. Opening a PR, pushing commits or
+posting a comment never starts this workflow.
 
 The implementer runs these commands in the assigned worktree. Check that the open PR targets
 `main`, `isCrossRepository` is false and the branch and SHA match the local checkout.
@@ -124,23 +125,26 @@ gh workflow run pr-checks.yml --ref "$branch"
 gh run list --workflow pr-checks.yml --event workflow_dispatch --branch "$branch" --commit "$sha"
 ```
 
-Replace the example ID with the run ID. Watch to completion, then compare the result with
-the current PR head. Reviewers can repeat the last two commands from the same branch.
+Replace the example ID with the run ID and watch to completion. The implementer and reviewer
+each verify the result with the last three commands from the PR branch.
 
 ```sh
 run=12345678
 gh run watch "$run" --exit-status
 gh run view "$run" --json workflowName,event,headSha,conclusion,url
+gh pr checks --json name,state,link
 gh pr view --json headRefOid
 ```
 
-Verify that **PR checks** ran via `workflow_dispatch` with conclusion `success`. Follow the URL
-to confirm **Stopwatch PR checks** passed. Check that `headSha` equals both `headRefOid` and
-the SHA under review. A changed head, including after an amend or rebase, requires a fresh
-manual run and review. A comment alone needs neither.
+Confirm that **PR checks** ran via `workflow_dispatch` with conclusion `success`. The
+**Stopwatch PR checks** status must show `SUCCESS` and link to that run. Compare `headSha`
+with both `headRefOid` and the SHA under review. Any new head, including after an amend or
+rebase, requires a fresh manual run and review. A comment alone needs neither.
 
 A missing or failed check blocks merging. Inspect failures with `gh run view "$run" --log-failed`,
 fix the cause and dispatch again. Never bypass the requirement, even as an administrator.
+
+[manual-jobs]: https://docs.github.com/en/pull-requests/how-tos/merge-and-close-pull-requests/troubleshooting-required-status-checks#checks-from-some-workflow-jobs-are-not-evaluated
 
 ## Desktop testing
 
