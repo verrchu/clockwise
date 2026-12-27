@@ -167,7 +167,13 @@ The [tests](Tests/StopwatchTests/VisualSnapshotTests.swift) render production vi
 using sample data, fixed readings, dark appearance and a 1× scale. Check the
 [reference images](Tests/StopwatchTests/__Snapshots__/VisualSnapshotTests) for the running
 timer with a long title, a half-finished break, the task menu and overlapping calendar sessions.
-Keep checking live windows for the glass over a desktop, animations, focus and interactions.
+
+The widget and menu render on black so the same references work with Reduce Transparency on
+or off. The calendar renders on dark gray. All four comparisons require an exact pixel match.
+The [widget](Tests/StopwatchTests/TimerViewTests.swift) and
+[menu](Tests/StopwatchTests/TimerMenuTests.swift) tests check how accessibility settings
+affect opacity. Keep checking live windows for glass over a desktop, animations, focus and
+interactions.
 
 A missing reference fails the test. On a mismatch, compare the reference, failure and
 difference PNGs in `.build/visual-diffs`. These references were recorded on macOS 27.3.1 with

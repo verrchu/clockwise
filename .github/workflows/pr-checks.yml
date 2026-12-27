@@ -2,13 +2,34 @@ name: PR checks
 
 on: workflow_dispatch
 
-permissions:
-  contents: read
+permissions: {}
+concurrency: pr-checks-${{ github.sha }}
+
+env:
+  STATUS_CONTEXT: Stopwatch PR checks
+  RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
 
 jobs:
+  # GitHub excludes workflow_dispatch job checks from PR rules. Report a commit status
+  # instead, keeping write access in jobs that never check out or run repository code.
+  pending:
+    runs-on: ubuntu-latest
+    permissions:
+      statuses: write
+    steps:
+      - name: Mark the commit pending
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api --silent --method POST "repos/$GITHUB_REPOSITORY/statuses/$GITHUB_SHA" \
+            -f context="$STATUS_CONTEXT" -f target_url="$RUN_URL" -f state=pending
+
   checks:
-    name: Stopwatch PR checks
+    name: Swift formatting and tests
+    needs: pending
     runs-on: xcode-27
+    permissions:
+      contents: read
     timeout-minutes: 20
     env:
       DEVELOPER_DIR: /Applications/Xcode_27.3.app/Contents/Developer
@@ -20,4 +41,44 @@ jobs:
       - name: Check Swift formatting
         run: ./.githooks/pre-commit --all
       - name: Run all Swift tests including snapshots
-        run: swift test --force-resolved-versions
+        id: tests
+        run: |
+          mkdir "$RUNNER_TEMP/visual-diffs"
+          swift test --force-resolved-versions --attachments-path "$RUNNER_TEMP/visual-diffs"
+      - name: Select only synthetic snapshot comparisons
+        id: samples
+        if: failure() && steps.tests.outcome == 'failure'
+        run: |
+          mkdir "$RUNNER_TEMP/samples"
+          for name in widget-long-title widget-break task-menu overlapping-sessions; do
+            for file in "$RUNNER_TEMP/visual-diffs/$name-"{reference,failure,difference}.png; do
+              if [[ -f "$file" && ! -L "$file" ]]; then
+                cp "$file" "$RUNNER_TEMP/samples/"
+              fi
+            done
+          done
+      - name: Keep comparison images for one day
+        if: failure() && steps.samples.outcome == 'success'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: visual-diffs-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/samples/*.png
+          if-no-files-found: ignore
+          retention-days: 1
+
+  result:
+    needs: [pending, checks]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    permissions:
+      statuses: write
+    steps:
+      - name: Report the result on the tested commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          STATE: >-
+            ${{ needs.pending.result == 'success' && needs.checks.result == 'success'
+              && 'success' || 'failure' }}
+        run: |
+          gh api --silent --method POST "repos/$GITHUB_REPOSITORY/statuses/$GITHUB_SHA" \
+            -f context="$STATUS_CONTEXT" -f target_url="$RUN_URL" -f state="$STATE"

@@ -78,16 +78,19 @@ struct VisualSnapshotTests {
             .offset(y: -9 * hour)
             .frame(height: 2 * hour, alignment: .top)
             .clipped()
-        try snapshot("overlapping-sessions", timeline)
+        try snapshot("overlapping-sessions", timeline, background: Color(white: 0.12))
     }
 
-    private func snapshot(_ name: String, _ view: some View, line: UInt = #line) throws {
+    private func snapshot(
+        _ name: String, _ view: some View, background: Color = .black, line: UInt = #line
+    ) throws {
         // ImageRenderer drops the content of glass views. An offscreen host renders the
-        // controls without a window or a desktop capture.
+        // controls without a window or a desktop capture. Black matches the backing that
+        // the widget and menu draw when Reduce Transparency is on.
         let host = NSHostingView(
             rootView:
                 view
-                .background(Color(white: 0.12))
+                .background(background)
                 .environment(\.colorScheme, .dark)
                 .environment(\.layoutDirection, .leftToRight)
                 .environment(\.locale, Locale(identifier: "en_US_POSIX"))
