@@ -407,6 +407,9 @@ swift test --force-resolved-versions
 ```
 
 The formatting check reads the Git index, including `Package.swift`, without rewriting files.
+The **Stopwatch PR checks** status links the tested commit to its run. When snapshots differ,
+download the `visual-diffs-<attempt>` artifact from the failed run within one day. It contains only
+the synthetic reference, failure and difference PNGs for those comparisons.
 
 Run `swift test` to check task creation from the timer and menu, idle rows, direct pauses,
 competing drafts, name validation, switching, per-task totals,
