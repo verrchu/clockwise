@@ -97,7 +97,9 @@ includes its start and excludes its end. Two sessions can meet at a boundary wit
 The [local day index](../Sources/Stopwatch/CalendarHistory.swift) keeps each row’s original ID
 and timestamps. A session crossing midnight contributes to each day it touches. Splitting the
 measured duration at the same rounded boundary on both sides preserves the recorded total.
-If the wall clock moved back past the start, the measured duration determines placement.
+If the wall clock moves back past the start, the measured duration determines placement.
+For live work, the calendar counts back from the adjusted time to place the interval on
+the current date. The stored start stays unchanged, even if it is now on a future date.
 
 While the window is visible, the source refreshes after a committed transition, a change of
 date range or time zone, or local midnight. It discards superseded reads. Hiding the window

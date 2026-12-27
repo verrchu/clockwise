@@ -13,6 +13,21 @@ struct WorkSession: Identifiable, Equatable, Sendable {
     // so callers should use the live timer reading until the next transition.
     let elapsedSeconds: Int64?
     var liveSince: ContinuousClock.Instant?
+    // Only the calendar's projected copy needs to distinguish these two timestamps.
+    var originalStart: Date?
+
+    static func projectedStart(at now: Date, since: ContinuousClock.Instant?) -> Date {
+        let seconds = since?.duration(to: .now).components.seconds ?? 0
+        return now.addingTimeInterval(-Double(max(0, seconds)))
+    }
+
+    func positioned(at now: Date) -> WorkSession {
+        guard end == nil, start > now else { return self }
+        return WorkSession(
+            id: id, taskID: taskID, name: name,
+            start: Self.projectedStart(at: now, since: liveSince),
+            end: nil, elapsedSeconds: nil, liveSince: liveSince, originalStart: start)
+    }
 
     // Keep the original timestamps for display. If the clock moved back across the
     // start, use the measured duration for placement, just as the range query does.

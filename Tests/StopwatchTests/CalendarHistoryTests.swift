@@ -187,3 +187,58 @@ private func work(
     source.setVisible(false)
     #expect(await session.finish(at: start + .seconds(5)).value)
 }
+
+@MainActor
+@Test(arguments: [false, true], [false, true])
+func calendarHistoryKeepsLiveWorkAcrossClockRollback(
+    reopen: Bool, acrossMidnight: Bool
+) async throws {
+    let folder = TestFolder()
+    defer { folder.remove() }
+    let start = midnight.addingTimeInterval(acrossMidnight ? 0 : 36000)
+    var wall = start
+    let session = try await TimerSession(directory: folder.directory, wallTime: { wall })
+    let since = ContinuousClock.now - .seconds(45)
+    #expect(session.addTask("Writing", at: since))
+    #expect(await session.flush())
+    let navigation = CalendarNavigation(date: wall, calendar: utc)
+    navigation.mode = acrossMidnight ? .week : .day
+    let source = CalendarHistorySource(navigation: navigation, session: session, now: { wall })
+    source.setVisible(true)
+    await source.pending?.value
+    let initial = try #require(source.history.sessions(on: wall).first)
+    #expect(initial.start == start)
+
+    if reopen { source.setVisible(false) }
+    wall = start.addingTimeInterval(-1)
+    if reopen { source.setVisible(true) } else { source.refreshCalendar() }
+    let read = try #require(source.pending)
+    await read.value
+    let projected = try #require(source.history.sessions(on: wall).first)
+    #expect(source.history.hasLiveSession)
+    #expect(projected.id == initial.id)
+    #expect(projected.originalStart == start)
+    #expect(projected.interval(on: wall, calendar: utc, at: wall)?.upperBound == wall)
+    #expect(projected.liveSince == since)
+    let day = try #require(utc.dateInterval(of: .day, for: wall))
+    let stored = try await session.workHistory(in: day.start..<day.end)
+    #expect(stored == [initial])
+    if acrossMidnight {
+        #expect(source.history.sessions(on: start).isEmpty)
+        #expect(try await session.workHistory(in: start..<start.addingTimeInterval(60)).isEmpty)
+    }
+
+    wall = start.addingTimeInterval(1)
+    source.refreshCalendar()
+    await source.pending?.value
+    if !acrossMidnight { #expect(source.pending == read) }
+    let current = source.history.sessions(on: wall)
+    #expect(current.map(\.id) == [initial.id])
+    #expect(source.history.hasLiveSession)
+    let active = try #require(current.first)
+    #expect(active.interval(on: wall, calendar: utc, at: wall)?.upperBound == wall)
+    let reading = active.elapsedSeconds(at: wall)
+    #expect((45...since.duration(to: .now).components.seconds).contains(reading))
+    source.setVisible(false)
+    #expect(await session.finish().value)
+}

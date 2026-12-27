@@ -83,7 +83,9 @@ final class TimerSession: ObservableObject {
         try Task.checkCancellation()
         guard let store else { return [] }
         let revision = workCommits.value
-        var rows = try await store.workHistory(in: range, at: wallTime())
+        let time = wallTime()
+        var rows = try await store.workHistory(
+            in: range, at: time, liveSince: committedWorkStart)
         try Task.checkCancellation()
         guard revision == workCommits.value else { throw CancellationError() }
         if let start = committedWorkStart, let index = rows.lastIndex(where: { $0.end == nil }) {

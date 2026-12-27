@@ -81,9 +81,11 @@ struct CalendarBoard: View {
                     .ignoresSafeArea()
             }
         }
-        .onReceive(NotificationCenter.default.publisher(for: .NSSystemTimeZoneDidChange)) { _ in
-            source.refreshCalendar()
-        }
+        .onReceive(
+            NotificationCenter.default.publisher(for: .NSSystemTimeZoneDidChange)
+                .merge(with: NotificationCenter.default.publisher(for: .NSSystemClockDidChange))
+                .receive(on: DispatchQueue.main)
+        ) { _ in source.refreshCalendar() }
         .preferredColorScheme(.dark)
         .environment(\.colorScheme, .dark)
     }

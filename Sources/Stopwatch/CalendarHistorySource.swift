@@ -39,6 +39,7 @@ final class CalendarHistorySource: ObservableObject {
     @Published private(set) var failed = false
     private(set) var pending: Task<Void, Never>?
     private var request: CalendarHistoryRequest?
+    private var requestedAt = Date.distantPast
     private var subscription: AnyCancellable?
     private let navigation: CalendarNavigation
     private let session: TimerSession?
@@ -88,7 +89,9 @@ final class CalendarHistorySource: ObservableObject {
             let next = CalendarHistoryRequest(
                 date: date, mode: mode, calendar: navigation.calendar, now: time, revision: revision
             ),
-            request != next
+            // A backward adjustment can invalidate the live row even within a day
+            // and even while its first query is still in flight.
+            request != next || time < requestedAt
         else { return }
         pending?.cancel()
         if failed { failed = false }
@@ -101,6 +104,7 @@ final class CalendarHistorySource: ObservableObject {
             history = .empty
         }
         request = next
+        requestedAt = time
         pending = Task { [weak self] in
             do {
                 let rows = try await session.workHistory(in: next.range)

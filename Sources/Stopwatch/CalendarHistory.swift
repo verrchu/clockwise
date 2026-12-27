@@ -46,7 +46,13 @@ struct CalendarHistory: Sendable {
     ) {
         self.calendar = calendar
         var index: [Date: [WorkSession]] = [:]
-        for session in sessions.sorted(by: { ($0.start, $0.id) < ($1.start, $1.id) }) {
+        // A backward adjustment can put the saved start on a future date. Project
+        // the one live row before sorting and assigning it to the current local day.
+        var rows = sessions
+        if let live = rows.lastIndex(where: { $0.end == nil && $0.start > now }) {
+            rows[live] = rows[live].positioned(at: now)
+        }
+        for session in rows.sorted(by: { ($0.start, $0.id) < ($1.start, $1.id) }) {
             let start = max(session.start, range?.lowerBound ?? session.start)
             let finish = session.finish(at: now)
             let end = min(finish, range?.upperBound ?? finish)
