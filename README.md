@@ -11,7 +11,7 @@ one-click pauses, turn off **Offer breaks on pause** in [Settings](#settings).
 
 ![Writing in progress beside the task list with Show Main Window, Settings and Quit][tasks]
 
-[See the current app](CHANGELOG.md#scrolling-calendar) or
+[See the current app](CHANGELOG.md#graphite-calendar) or
 [browse the full history](CHANGELOG.md) to compare layouts, controls and behavior over time.
 
 [tasks]: docs/changelog/issue-139-menu.png
@@ -143,15 +143,20 @@ You can still drag the name to move the timer, even during a break.
 
 ## Calendar
 
-The resizable dark calendar starts in **Week** on the current local date. Close and reopen
-the main window during the same run to return to the same date and view. After quitting,
-Stopwatch remembers the window’s size and position where they fit on the available display.
+The calendar starts in **Week** on the current local date. The date, view switcher and
+navigation buttons share one row above the dark gray glass grid. Weekends look the same
+as weekdays. A white ring marks today in Week, Month and Year.
+
+Close and reopen the main window during the same run to return to the same date and view.
+After quitting, Stopwatch remembers the window’s size and position where they fit on the
+available display. You can resize it down to 970 × 632 points on a display with that much room.
 
 - Switch between **Day**, **Week**, **Month** and **Year** with the buttons at the top or
   **⌘1** through **⌘4**. Each view keeps the same date in sight.
 - Use the chevrons or the left and right arrow keys to move by one day, week, month or year.
   Choose **Today** or press **⌘T** to return to the current local date.
-- Scroll the hours in Day or Week. A red line marks the current time when today is in view.
+- In **Day** and **Week**, scroll the hours directly below the dates. A white line and a
+  time label mark the current minute when today is in view.
 - Scroll up or down in **Month** with a trackpad or mouse wheel. Six weeks slide under
   fixed weekday labels. You can stop with December and January on screen together.
   The heading shows the month in the middle of the grid.
@@ -161,9 +166,9 @@ Stopwatch remembers the window’s size and position where they fit on the avail
 The calendar shows local dates and times only. It leaves out tasks, sessions and breaks
 and never requests access to Apple Calendar.
 
-![Dark Week view with seven empty day columns and a red line marking the local time][calendar]
+![Week with the 27th circled and a white line at 15:27 across Sunday’s column][calendar]
 
-[calendar]: docs/changelog/issue-122-calendar-week.png
+[calendar]: docs/changelog/issue-126-calendar-week.png
 
 ## Saved tasks
 
@@ -208,8 +213,9 @@ or the system time or time zone changes.
 
 ## Appearance
 
-The timer and task menu use dark glass and white text in both Light Mode and Dark Mode.
-The glass picks up colors from the window underneath. In the menu, a subtle dark tint
+The timer, task menu and calendar use dark glass and white text in both Light Mode and
+Dark Mode. The glass picks up colors from the window underneath. The calendar uses a
+graphite tint to keep the grid legible across a large area. In the menu, a subtle dark tint
 helps keep labels readable over white documents. The running row has a darker green
 background behind its mint total. A thin highlight follows the top and bottom edges of
 the timer. macOS chooses the color of the rings and beam to keep them visible on light
@@ -222,8 +228,8 @@ resizes without animation. The break cup appears and disappears without sliding,
 steam stays still.
 
 If the timer is hard to read over a bright document, drag it to a darker area. You can
-also enable **Increase Contrast** in macOS to darken both the timer and the task menu.
-**Reduce Transparency** makes the backing opaque.
+also enable **Increase Contrast** in macOS to darken the timer, task menu and calendar.
+**Reduce Transparency** makes their backgrounds opaque.
 
 ## Start, take a break or pause
 
@@ -362,6 +368,8 @@ and the blue fill at 1× and 2×. [Window tests](Tests/StopwatchTests/AppWindowT
 cover the launch preference, early reopen requests, window bounds and menu commands.
 [Calendar tests](Tests/StopwatchTests/CalendarTests.swift) cover continuous weeks, year
 paging, leap days and repeated changes of scroll direction.
+[Calendar appearance tests](Tests/StopwatchTests/CalendarAppearanceTests.swift) check the
+compact header, timeline spacing, weekday and weekend digits, today’s ring and glass tint.
 
 Tests also cover database upgrades, one-second saves, shutdown and recovery. The
 [background save tests](Tests/StopwatchTests/AsyncStorageTests.swift) hold a real write open
