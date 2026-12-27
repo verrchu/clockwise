@@ -44,6 +44,7 @@ git commit -qm 'Formatted retry'
 git show HEAD:Package.swift >"$tmp/committed"
 cmp "$tmp/formatted" "$tmp/committed"
 cmp "$tmp/unformatted" Package.swift
+.githooks/pre-commit --all
 
 # Without Swift, ordinary files, deletions and symlinks still commit.
 for tool in git mktemp rm cmp; do ln -s "$(command -v "$tool")" "$tmp/bin/"; done
@@ -71,6 +72,7 @@ git commit -qm 'Staged configuration'
 grep -qx invalid .swift-format
 git restore .swift-format
 .githooks/pre-commit main
+.githooks/pre-commit --all
 
 # Exercise the review command against a clean index containing an unformatted change.
 cp "$tmp/unformatted" "$file"
@@ -78,4 +80,16 @@ git add -- "$file"
 git -c core.hooksPath=/dev/null commit -qm 'Simulate an unchecked commit'
 if .githooks/pre-commit main >"$tmp/log" 2>&1; then exit 1; fi
 grep -q 'needs formatting' "$tmp/log"
+
+# Match the single-commit checkout in Actions. Check the index even with no staged diff.
+git clone -q --no-local --depth 1 --branch feature "$repo" "$tmp/shallow"
+cd "$tmp/shallow"
+git switch -q --detach
+test "$(git rev-parse --is-shallow-repository)" = true
+.githooks/pre-commit
+if .githooks/pre-commit --all >"$tmp/log" 2>&1; then exit 1; fi
+grep -q 'needs formatting' "$tmp/log"
+test -z "$(git status --porcelain)"
+if PATH="$tmp/bin" .githooks/pre-commit --all >"$tmp/log" 2>&1; then exit 1; fi
+grep -q 'Check Swift' "$tmp/log"
 printf 'Swift formatting checks passed.\n'
