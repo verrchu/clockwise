@@ -2,6 +2,7 @@ import SwiftUI
 
 struct TaskMenuView: View {
     @ObservedObject var session: TimerSession
+    let showCalendar: () -> Void
     let dismiss: () -> Void
 
     @MainActor
@@ -72,6 +73,7 @@ struct TaskMenuView: View {
             }
             .disabled(!session.acceptsChanges)
             divider
+            command("Calendar Demo", symbol: "calendar", action: showCalendar)
             command("Quit", symbol: "power", shortcut: "⌘Q") { NSApp.terminate(nil) }
                 .keyboardShortcut("q")
         }

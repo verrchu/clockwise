@@ -14,6 +14,7 @@ import Testing
     #expect(item.popover.behavior == .transient)
     #expect(item.popover.appearance?.name == .darkAqua)
     #expect(item.popover.hasFullSizeContent)
+    #expect(item.calendarWindow == nil)
     #expect(session.tasks.isEmpty)
     #expect(session.selectedTask == nil)
     #expect(session.timer == .ready)
@@ -49,7 +50,7 @@ import Testing
     let panel = TimerView(session: session, clock: clock)
     let external = TimerView(session: session, clock: clock)
     var closes = 0
-    let menu = TaskMenuView(session: session) { closes += 1 }
+    let menu = TaskMenuView(session: session, showCalendar: {}, dismiss: { closes += 1 })
     #expect(session.addIdleTask("Writing"))
     #expect(session.addIdleTask("Reading"))
     menu.select("Writing")
@@ -117,7 +118,8 @@ import Testing
     let clock = WallClock()
     let session = TimerSession()
     func menuSize() -> CGSize {
-        NSHostingView(rootView: TaskMenuView(session: session) {}).fittingSize
+        NSHostingView(rootView: TaskMenuView(session: session, showCalendar: {}, dismiss: {}))
+            .fittingSize
     }
     let empty = menuSize()
     #expect(empty.width == 356)
@@ -147,7 +149,7 @@ import Testing
 @Test(arguments: [false, true])
 func menuSwitchOrPauseDiscardsAnUnconfirmedBreak(pause: Bool) {
     let session = TimerSession()
-    let menu = TaskMenuView(session: session) {}
+    let menu = TaskMenuView(session: session, showCalendar: {}, dismiss: {})
     session.addTask("Writing")
     #expect(session.addIdleTask("Reading"))
     session.perform(.choose)
