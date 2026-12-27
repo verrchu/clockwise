@@ -7,9 +7,6 @@ struct CalendarTimeline: View {
     let calendar: Calendar
 
     private let gutter: CGFloat = 66
-    private let hour: CGFloat = 52
-    private let inset: CGFloat = 15
-    private let timeAnchor = UnitPoint(x: 0.5, y: 0.535)
     private var week: Bool { days.count > 1 }
 
     private var currentColumn: Int? {
@@ -24,21 +21,16 @@ struct CalendarTimeline: View {
     var body: some View {
         VStack(spacing: 0) {
             dateHeader
-            ScrollViewReader { reader in
-                ScrollView(.vertical) {
-                    hours
-                        .padding(.vertical, inset)
+            TimelineScroll(now: currentTime, returnToNow: navigation.returnToNow) {
+                GeometryReader { area in
+                    let height = area.size.height / 24
+                    hours(height: height)
                         .background { columns }
                         .overlay(alignment: .topLeading) {
                             if let index = currentColumn {
-                                marker(index: index).allowsHitTesting(false)
+                                marker(index: index, hour: height).allowsHitTesting(false)
                             }
                         }
-                }
-                .scrollBounceBehavior(.basedOnSize)
-                .onAppear { reader.scrollTo(Int(currentTime), anchor: timeAnchor) }
-                .onChange(of: navigation.returnToNow) { _, _ in
-                    reader.scrollTo(Int(currentTime), anchor: timeAnchor)
                 }
             }
         }
@@ -101,33 +93,72 @@ struct CalendarTimeline: View {
         }
     }
 
-    private var hours: some View {
-        VStack(spacing: 0) {
-            ForEach(0...24, id: \.self) { tick in
-                HStack(spacing: 0) {
-                    Text(String(format: "%02d:00", tick % 24))
-                        .font(.system(size: 13))
-                        .monospacedDigit()
-                        .foregroundStyle(CalendarColors.quiet)
-                        .padding(.trailing, 7)
-                        .frame(width: gutter, alignment: .trailing)
-                        .opacity(
-                            currentColumn != nil && abs(CGFloat(tick) - currentTime) * hour < 20
-                                ? 0 : 1)
-                    Rectangle().fill(CalendarColors.rule).frame(height: 1)
+    private func hours(height: CGFloat) -> some View {
+        let step = TimelineScale.labelStep(hourHeight: height)
+        let nowY = markerCenter(hour: height)
+        // The first label must sit below midnight. Omit it on tightly spaced grids.
+        let midnightFits = CGFloat(step) * height / 60 >= 28
+        return VStack(spacing: 0) {
+            ForEach(0..<24) { hour in
+                ZStack(alignment: .topLeading) {
+                    if height >= 360 {
+                        Canvas { context, size in
+                            var ticks = Path()
+                            for minute in 1..<60 where !minute.isMultiple(of: 5) {
+                                let y = CGFloat(minute) * size.height / 60
+                                ticks.addRect(CGRect(x: gutter, y: y, width: 5, height: 1))
+                            }
+                            context.fill(ticks, with: .color(.white.opacity(0.24)))
+                        }
+                    }
+                    ForEach(Array(stride(from: 0, to: 60, by: step)), id: \.self) { minute in
+                        let y = CGFloat(minute) * height / 60
+                        let position = CGFloat(hour) * height + y
+                        let labelY = position == 0 ? 8 : position
+                        let visible =
+                            (position > 0 || midnightFits)
+                            && (currentColumn == nil || abs(labelY - nowY) > 18)
+                        tick(hour: hour, minute: minute, visible: visible, detailed: step < 60)
+                            .offset(y: y)
+                    }
                 }
-                .frame(height: tick == 24 ? 0 : hour, alignment: .top)
-                .offset(y: -8)
-                .id(tick)
+                .frame(height: height, alignment: .top)
             }
         }
     }
 
-    private func marker(index: Int) -> some View {
+    private func tick(hour: Int, minute: Int, visible: Bool, detailed: Bool) -> some View {
+        let whole = minute == 0
+        let minor = !minute.isMultiple(of: 15)
+        let label =
+            minor ? String(format: ":%02d", minute) : String(format: "%02d:%02d", hour, minute)
+        return HStack(spacing: 0) {
+            Text(label)
+                .accessibilityLabel(String(format: "%02d:%02d", hour, minute))
+                .font(.system(size: minor ? 11 : whole ? 13 : 12))
+                .monospacedDigit()
+                .foregroundStyle(whole && detailed ? CalendarColors.ink : CalendarColors.quiet)
+                .padding(.trailing, 7)
+                .frame(width: gutter, alignment: .trailing)
+                .opacity(visible ? (minor ? 0.84 : 1) : 0)
+                .offset(y: hour == 0 && whole ? 8 : 0)
+            Rectangle()
+                .fill(whole && detailed ? Color.white.opacity(0.24) : CalendarColors.rule)
+                .opacity(minor ? 0.66 : 1)
+                .frame(height: 1)
+        }
+        .frame(height: 1)
+    }
+
+    private func markerCenter(hour: CGFloat) -> CGFloat {
+        min(max(10.5, currentTime * hour), 24 * hour - 10.5)
+    }
+
+    private func marker(index: Int, hour: CGFloat) -> some View {
         GeometryReader { space in
             let columnWidth = (space.size.width - gutter) / CGFloat(days.count)
             let x = week ? gutter + columnWidth * CGFloat(index) : gutter - 7
-            let y = inset + currentTime * hour
+            let y = currentTime * hour
             let hours = calendar.component(.hour, from: now)
             let minutes = calendar.component(.minute, from: now)
             ZStack(alignment: .topLeading) {
@@ -150,7 +181,7 @@ struct CalendarTimeline: View {
                     .frame(width: 48, height: 19)
                     .background(CalendarColors.highlight, in: Capsule())
                     .overlay { Capsule().strokeBorder(.white.opacity(0.68)) }
-                    .offset(x: gutter - 55, y: y - 9.5)
+                    .offset(x: gutter - 55, y: markerCenter(hour: hour) - 9.5)
             }
         }
     }
