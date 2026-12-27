@@ -67,7 +67,8 @@ struct TimerPress {
                     return .consume
                 }
                 defer { if event.type == .leftMouseUp { self = TimerPress() } }
-                let x = point.x - TimerShape.inset - TimerShape.symbolSize
+                let extra = frame.width - TimerView.size.width
+                let x = point.x - extra - TimerShape.inset - TimerShape.symbolSize
                 return adjustBreak(BreakPickerLayout.minutes(at: x))
             }
             let dx = point.x - grab.x
