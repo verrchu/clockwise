@@ -135,8 +135,11 @@ in Pro. Both sources include floating windows, Dashboard and the Dock count in L
 **Stopwatch test.** Start Writing on one display and select Reading on another. Both panels
 should show Reading. Under the [selected design](task-switching.md), after ten seconds
 Reading should have gained ten seconds and Writing should stay fixed.
-Mark the active task in the menu. [Launching Stopwatch][run] doesn’t add it to the Dock,
-and a shortcut you put there doesn’t show a timer count.
+Mark the active task in the menu. On 24 December, Stopwatch ran without a Dock icon.
+A pinned shortcut showed no timer count.
+
+> **27 December 2026.** Stopwatch now stays in the Dock while running. Click the icon
+> to [show the main window][window]. The icon still shows no timer count.
 
 ## Tim
 
@@ -172,7 +175,7 @@ saves space but gives little indication that a row can restart work.
 [scope]: https://github.com/verrchu/stopwatch/issues/62
 [klokki]: klokki-slim.md#returning-to-a-task
 [controls]: ../README.md#start-take-a-break-or-pause
-[run]: ../README.md#run-the-timer
+[window]: ../README.md#the-widget-menu-and-detailed-window
 [press]: ../Sources/Stopwatch/TimerPress.swift
 [press-tests]: ../Tests/StopwatchTests/TimerPressTests.swift
 [forget]: https://dontforget.francescoleoni.com/mac
