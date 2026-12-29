@@ -45,9 +45,27 @@
 | [Graphite calendar][glass126] | [Zoom (#142)][i142] | [Timeline zoom][zoom142] |
 | [Timeline zoom][zoom142] | [Show work (#150)][i150] | [Work sessions][timeline150] |
 | [Work sessions][timeline150] | [Daily totals (#151)][i151] | [Month and Year][work151] |
-| [Month and Year][work151] | [Faster paging (#170)][i170] | **[Year paging][year170] (current)** |
+| [Month and Year][work151] | [Faster paging (#170)][i170] | [Year paging][year170] |
+| [Year paging][year170] | [Rename (#181)][i181] | **[Clockwise][clockwise181] (current)** |
 
 ## 29 December 2026
+
+### Clockwise
+
+[Issue #181][i181] renames Stopwatch to **Clockwise** in Finder, the Dock, menus,
+VoiceOver and the calendar title. The [rings and beam icon][c56] and [Year paging][year170]
+layout stay the same. [Updating from Stopwatch][update181] keeps your tasks, history,
+settings and window placement. [Source at `356299c`][s181]
+
+- **Timer** — A movable glass timer follows you across Spaces on every display. It shows
+  local time, the task name, session and task total. Start a task here or switch tasks in
+  the menu bar. Pause directly or plan a break of 5 to 60 minutes. A cup and blue fill
+  show break progress. **Play** starts a fresh session.
+- **Calendar** — Day and Week show work periods on a timeline, Month groups work by task
+  and Year shades dates by time worked. Close the window with **⌘W** and keep tracking.
+  Reopen it from the Dock or the menu bar.
+- **Storage** — Clockwise saves locally on changes and every active second. Quit to end a
+  session or break. The last task reopens paused with both readings intact.
 
 ### Paging through years
 
@@ -1409,6 +1427,8 @@ button to start, stop and resume. There was no app to run yet.
 [timeline150]: #work-sessions-on-the-timeline
 [work151]: #work-by-month-and-year
 [year170]: #paging-through-years
+[clockwise181]: #clockwise
+[update181]: README.md#run-the-timer
 [names121]: #long-task-names-on-the-timer
 [calendar122]: #calendar-demo
 [async108]: #background-saves
@@ -1480,6 +1500,7 @@ button to start, stop and resume. There was no app to run yet.
 [s150]: https://github.com/verrchu/stopwatch/tree/9a5dd6baa8bf88630daf74d31bc904e95a31a299
 [s151]: https://github.com/verrchu/stopwatch/tree/e1775f76f3d7a2dff8e304e2902ea949b7775015
 [s170]: https://github.com/verrchu/stopwatch/tree/78d59dc758e486ddccce375eca673fab5dbf1e49
+[s181]: https://github.com/verrchu/stopwatch/tree/356299c20d9ef7ce107db607adba942999df466e
 [s121]: https://github.com/verrchu/stopwatch/tree/3647d8dc308633e631149cbdc5373d6ea419108c
 [s122]: https://github.com/verrchu/stopwatch/tree/a698fadcc4fc2caed42016ba5b6ffcc9b54af4f4
 [s108]: https://github.com/verrchu/stopwatch/tree/fc95a9b501b040fb7ee7b3760f4c9adb18fdb839
@@ -1529,6 +1550,7 @@ button to start, stop and resume. There was no app to run yet.
 [i150]: https://github.com/verrchu/stopwatch/issues/150
 [i151]: https://github.com/verrchu/stopwatch/issues/151
 [i170]: https://github.com/verrchu/stopwatch/issues/170
+[i181]: https://github.com/verrchu/stopwatch/issues/181
 [i121]: https://github.com/verrchu/stopwatch/issues/121
 [i122]: https://github.com/verrchu/stopwatch/issues/122
 [i108]: https://github.com/verrchu/stopwatch/issues/108
