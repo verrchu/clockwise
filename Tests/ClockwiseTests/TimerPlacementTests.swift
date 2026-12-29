@@ -1,0 +1,101 @@
+import Foundation
+import Testing
+
+@testable import Clockwise
+
+private let visible = NSRect(x: -1200, y: 48, width: 1200, height: 760)
+private let panelSize = NSSize(width: 300, height: 60)
+
+@Test func launchesInsetFromTopRight() {
+    let placement = TimerPlacement(visibleFrame: visible)
+    #expect(placement.origin(for: panelSize) == NSPoint(x: -316, y: 732))
+}
+
+@Test(arguments: [
+    (NSPoint(x: -720, y: 400), NSPoint(x: -720, y: 400)),
+    (NSPoint(x: -1200, y: 748), NSPoint(x: -1200, y: 748)),
+    (NSPoint(x: -1320, y: 100), NSPoint(x: -1200, y: 100)),
+    (NSPoint(x: -128, y: 350), NSPoint(x: -300, y: 350)),
+    (NSPoint(x: -620, y: 18), NSPoint(x: -620, y: 48)),
+    (NSPoint(x: -450, y: 788), NSPoint(x: -450, y: 748)),
+    (NSPoint(x: 900, y: 960), NSPoint(x: -300, y: 748)),
+])
+func keepsPanelInViewWithMinimalMovement(origin: NSPoint, expected: NSPoint) {
+    var placement = TimerPlacement(visibleFrame: visible)
+    placement.move(to: NSRect(origin: origin, size: panelSize))
+    #expect(placement.origin(for: panelSize) == expected)
+}
+
+@Test func draggingAcrossSharedEdgeKeepsOnePanelOnEachDisplay() {
+    // A 2× built-in display and a 1× external display. AppKit supplies both frames in points.
+    var laptop = TimerPlacement(visibleFrame: NSRect(x: 0, y: 62, width: 1512, height: 887))
+    var external = TimerPlacement(visibleFrame: NSRect(x: 1512, y: -458, width: 2560, height: 1440))
+    let size = TimerView.size
+    #expect(laptop.origin(for: size) == NSPoint(x: 1012, y: 793))
+    #expect(external.origin(for: size) == NSPoint(x: 3572, y: 826))
+
+    external.move(to: NSRect(origin: NSPoint(x: 1600, y: -400), size: size))
+    #expect(laptop.origin(for: size) == NSPoint(x: 1012, y: 793))
+    #expect(external.origin(for: size) == NSPoint(x: 1600, y: -400))
+
+    laptop.move(to: NSRect(origin: NSPoint(x: 2400, y: 300), size: size))
+    #expect(laptop.origin(for: size) == NSPoint(x: 1028, y: 300))
+    #expect(external.origin(for: size) == NSPoint(x: 1600, y: -400))
+
+    external.move(to: NSRect(origin: NSPoint(x: 700, y: 450), size: size))
+    #expect(external.origin(for: size) == NSPoint(x: 1512, y: 450))
+    #expect(laptop.origin(for: size) == NSPoint(x: 1028, y: 300))
+}
+
+@Test func rearrangingAndResizingDisplaysRetainsAVisiblePosition() {
+    var placement = TimerPlacement(visibleFrame: visible)
+    placement.move(to: NSRect(origin: NSPoint(x: -1100, y: 100), size: panelSize))
+
+    placement.visibleFrame = visible.offsetBy(dx: 1600, dy: -740)
+    #expect(placement.origin(for: panelSize) == NSPoint(x: 500, y: -640))
+
+    placement.visibleFrame = NSRect(x: 400, y: 100, width: 640, height: 480)
+    #expect(placement.origin(for: panelSize) == NSPoint(x: 400, y: 100))
+}
+
+@Test func taskHeaderFitsWithTheWholeTimerAtEveryEdge() {
+    var placement = TimerPlacement(visibleFrame: visible)
+    let size = TimerView.size
+    #expect(size == CGSize(width: 484, height: 140))
+    let initial = CGRect(origin: placement.origin(for: size), size: size)
+    #expect(initial.maxX == visible.maxX - 16)
+    #expect(initial.maxY == visible.maxY - 16)
+    #expect(TimerShape.capsule == CGSize(width: 470, height: 82))
+
+    for x in [visible.minX - 100, visible.maxX] {
+        for y in [visible.minY - 100, visible.maxY] {
+            placement.move(to: CGRect(origin: CGPoint(x: x, y: y), size: size))
+            let frame = CGRect(origin: placement.origin(for: size), size: size)
+            #expect(visible.contains(frame))
+        }
+    }
+}
+
+@Test func theCupExpandsToTheLeftAndOnlyClampsTheDisplayThatNeedsRoom() {
+    let work = TimerView.size
+    let rest = TimerView.breakSize
+    #expect(rest == CGSize(width: 576, height: 140))
+    var left = TimerPlacement(visibleFrame: visible)
+    let other = TimerPlacement(visibleFrame: visible.offsetBy(dx: 1200, dy: -318))
+    let original = CGPoint(x: visible.minX + 13, y: visible.minY)
+    left.move(to: CGRect(origin: original, size: work))
+
+    let rightFrame = CGRect(origin: other.origin(for: work), size: work)
+    let expanded = CGRect(origin: other.origin(for: rest), size: rest)
+    #expect(expanded.maxX == rightFrame.maxX)
+    #expect(expanded.minY == rightFrame.minY)
+    #expect(expanded.minX == rightFrame.minX - 92)
+    #expect(left.origin(for: rest) == visible.origin)
+    #expect(left.origin(for: work) == original)
+
+    // An intentional drag during the break sets a new right inset for this display only.
+    let moved = CGRect(origin: CGPoint(x: -920, y: 180), size: rest)
+    left.move(to: moved)
+    #expect(left.origin(for: work) == CGPoint(x: moved.minX + 92, y: moved.minY))
+    #expect(other.origin(for: work) == rightFrame.origin)
+}

@@ -7,53 +7,35 @@ fail() {
     exit 1
 }
 
-is_stopwatch() {
-    info="$1/Contents/Info.plist"
-    binary="$1/Contents/MacOS/Stopwatch"
-    # Both files must belong to this bundle, without links through another directory.
-    [ ! -L "$1" ] && [ -f "$info" ] && [ "$(realpath "$info")" = "$info" ] &&
-        [ -f "$binary" ] && [ -x "$binary" ] && [ "$(realpath "$binary")" = "$binary" ] &&
-        [ "$(plutil -extract CFBundleIdentifier raw "$info")" = com.github.verrchu.stopwatch ] &&
-        [ "$(plutil -extract CFBundlePackageType raw "$info")" = APPL ] &&
-        [ "$(plutil -extract CFBundleExecutable raw "$info")" = Stopwatch ]
-}
-
 [ -n "${HOME:-}" ] && [ "${HOME#/}" != "$HOME" ] && [ -d "$HOME" ] && [ ! "$HOME" -ef / ] ||
     fail "Set HOME to your home folder."
 
-name=$(./scripts/app-name.swift name)
+. ./scripts/bundle.sh
 ./build.sh
 [ ! -L "$HOME/Applications" ] || fail "Your Applications folder is a symbolic link."
 mkdir -p "$HOME/Applications"
 apps=$(realpath "$HOME/Applications")
 target="$apps/$name.app"
-stage=$(mktemp -d "$apps/.Stopwatch.XXXXXXXX")
+stage=$(mktemp -d "$apps/.Clockwise.XXXXXXXX")
 trap 'rm -rf "$stage"' EXIT
 app="$stage/$name.app"
 ditto "dist/$name.app" "$app"
-is_stopwatch "$app" && cmp -s Info.plist "$app/Contents/Info.plist" ||
+is_project_app "$app" && cmp -s Info.plist "$app/Contents/Info.plist" ||
     fail "The build does not match the $name app."
 codesign --verify --strict "$app"
 
 previous=''
 if [ -L "$target" ] || [ -e "$target" ]; then
     previous=$(stat -f %i "$target")
-    is_stopwatch "$target" || fail "Refusing to overwrite an unrelated item or link at $target."
-    # Match the mapped executable, even when another copy has the same process name.
-    if report=$(/usr/sbin/lsof -a -d txt -- "$target/Contents/MacOS/Stopwatch" 2>&1); then
-        fail "$name is running. Older versions lose unsaved tasks and readings on quit.
-When ready, choose Quit in the $name menu and run ./install.sh again."
-    else
-        # No matches is exit 1 with no output. Stop on any diagnostic.
-        [ "$?" -eq 1 ] && [ -z "$report" ] || fail "Could not check whether $name is running."
-    fi
+    is_project_app "$target" || fail "Refusing to overwrite an unrelated item or link at $target."
+    require_idle_app "$target"
 fi
 
 # Catch previous product names by identity, including copies renamed in Finder.
 for other in "$apps"/*.[Aa][Pp][Pp]; do
     [ "$other" != "$target" ] && [ -f "$other/Contents/Info.plist" ] || continue
     id=$(plutil -extract CFBundleIdentifier raw "$other/Contents/Info.plist" 2>/dev/null || true)
-    if [ "$id" = com.github.verrchu.stopwatch ]; then
+    if [ "$id" = "$bundle_id" ]; then
         fail "Found another copy at $other. Quit it and move it out of your Applications folder,
 then run ./install.sh again. Your saved tasks stay in Application Support."
     fi

@@ -22,7 +22,7 @@ stop_commit() {
     exit 1
 }
 
-tmp=$(mktemp -d "${TMPDIR:-/tmp}/stopwatch-format.XXXXXXXX")
+tmp=$(mktemp -d "${TMPDIR:-/tmp}/clockwise-format.XXXXXXXX")
 trap 'rm -rf "$tmp"' EXIT
 
 # With rename detection off, each raw header has exactly one NUL-terminated path.

@@ -64,7 +64,7 @@ behind clear glass for legibility. The earlier measurements don’t cover today�
 Three open-source overlays illustrate the trade-offs. We inspected source only.
 
 - TrackpadEdge’s [compact variant][track] uses a regular SwiftUI capsule around an icon, bar
-  and number. Its [panel][track-panel] ignores clicks. Stopwatch needs its own event handling.
+  and number. Its [panel][track-panel] ignores clicks. Clockwise needs its own event handling.
 - SlideSense uses an untinted [`NSGlassEffectView`][appkit] on macOS 26+ with Swift 6.2+,
   puts its [content inside the glass][slide] and resolves [label color][slide-color]
   against the background view’s appearance. C1 tests this idea in SwiftUI.

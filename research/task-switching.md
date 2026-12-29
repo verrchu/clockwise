@@ -13,7 +13,7 @@ the small break bubble with Elapsed, Allotted and a blue fill. [Issue #74][saved
 
 In the [chosen design][readings], **Session** measures the latest stretch of work on the
 selected task. **Task total** adds up that task’s sessions, including the current one.
-Stopwatch doesn’t track, calculate or display a combined total across tasks.
+The app doesn’t track, calculate or display a combined total across tasks.
 
 ## Selected layout
 
@@ -23,7 +23,7 @@ In [layout A][layout], a dark glass surface encloses the task name and timer. Th
 clock sits to the left of the plain title. Hiding the clock centers the name. The two large
 readings stay side by side. Every display shows the same selection and readings.
 
-Click the Stopwatch menu bar icon to see each task’s name and time on one line when they
+Click the menu bar icon to see each task’s name and time on one line when they
 fit. A subtle mint highlight and a Pause button mark the running row. The others show Play.
 **New Task**, **Show Clock** and **Quit** stay available. Opening or dismissing the menu
 leaves tracking alone.

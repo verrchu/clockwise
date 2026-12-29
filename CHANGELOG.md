@@ -46,9 +46,27 @@
 | [Timeline zoom][zoom142] | [Show work (#150)][i150] | [Work sessions][timeline150] |
 | [Work sessions][timeline150] | [Daily totals (#151)][i151] | [Month and Year][work151] |
 | [Month and Year][work151] | [Faster paging (#170)][i170] | [Year paging][year170] |
-| [Year paging][year170] | [Rename (#181)][i181] | **[Clockwise][clockwise181] (current)** |
+| [Year paging][year170] | [Rename (#181)][i181] | [Clockwise][clockwise181] |
+| [Clockwise][clockwise181] | [Fresh start (#189)][i189] | **[Separate storage][fresh189] (current)** |
 
 ## 29 December 2026
+
+### Separate app storage
+
+The [first Clockwise build][clockwise181] kept the previous app’s identity.
+[Issue #189][i189] gives the app its own identifier and [data folder][data189].
+The first launch starts with an empty task list, default settings and a new window
+position. Earlier databases and preferences stay untouched. Keep the older app if you
+need its history. [Source at `d3dc6d5`][s189]
+
+- **Timer** — A movable glass timer follows you across Spaces on every display. It shows
+  local time, the task name, session and task total. Create a task on the timer to start
+  tracking or choose one from the menu bar. A timed break shows a cup and a blue fill.
+- **Calendar** — Day and Week show work periods. Month groups them by task and Year
+  shades dates by time worked. Close the calendar to keep tracking and reopen it from
+  the Dock. Settings can hide the calendar at launch or skip break choices on pause.
+- **Storage** — Clockwise saves locally on changes and every active second. Quitting
+  ends work or a break. On later launches, the last tracked task returns paused.
 
 ### Clockwise
 
@@ -1428,7 +1446,11 @@ button to start, stop and resume. There was no app to run yet.
 [work151]: #work-by-month-and-year
 [year170]: #paging-through-years
 [clockwise181]: #clockwise
-[update181]: README.md#run-the-timer
+[update181]: https://github.com/verrchu/clockwise/blob/356299c20d9ef7ce107db607adba942999df466e/README.md#run-the-timer
+[fresh189]: #separate-app-storage
+[data189]: README.md#saved-tasks
+[s189]: https://github.com/verrchu/clockwise/tree/d3dc6d51da3879fc33eee6b31e7ca03f265eaf82
+[i189]: https://github.com/verrchu/clockwise/issues/189
 [names121]: #long-task-names-on-the-timer
 [calendar122]: #calendar-demo
 [async108]: #background-saves

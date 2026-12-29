@@ -3,12 +3,12 @@
 **24 December 2026 · [Issue #61][study] · [Original shortlist](macos-timer-shortlist.md)**
 
 **Try one active task with a quick way back.** Start immediately with Play. Offer a name later.
-Open Stopwatch’s menu and choose a recent task to switch. Put the task you just left first
+Open Clockwise’s menu and choose a recent task to switch. Put the task you just left first
 in the list. Keep the two large readings on the overlay and let people ignore tasks entirely.
 
 This is a proposal for a prototype. The evidence comes from Mac documentation, store listings
 and developer screenshots. We did not install the apps or create accounts. The suggestions
-follow [Stopwatch’s product scope][scope] and would run locally on an Apple M-series Mac, free
+follow [Clockwise’s product scope][scope] and would run locally on an Apple M-series Mac, free
 of charge and without sign-in, sync or telemetry.
 
 ## What to try first
@@ -68,7 +68,7 @@ Switching saves the previous task’s time and steps. The [Up Next list][forget-
 task first. Tracking and switching are free with no separate account. The [listing][forget-store]
 puts Siri and Shortcuts automation in Pro.
 
-**Stopwatch test.** Switch between two long, similarly named tasks. Try a short label above
+**Clockwise test.** Switch between two long, similarly named tasks. Try a short label above
 the readings and a full name in the menu. Ask which task is running and how to get back.
 Reject a layout that shrinks the digits or hides the distinguishing end of a name.
 
@@ -84,7 +84,7 @@ The [product guide][tracker-guide] also describes an opt-in mode with up to five
 once. Statistics counts each overlapping minute once. The [free plan][tracker-plan] includes
 this mode and editable history. The location of that setting on Mac is unverified.
 
-**Stopwatch test.** Run the example above. Switch only when someone chooses a different task.
+**Clockwise test.** Run the example above. Switch only when someone chooses a different task.
 Opening and dismissing the menu or choosing the current task should leave Session intact.
 With one active task the subtotals add up, but a call taken while reading has to go to one
 activity or the other.
@@ -100,7 +100,7 @@ therefore tells you little about whether someone has finished working.
 [Balance][balance] runs without an account. Its listing describes seven days of history in
 the free log’s day view. The sources do not establish which break settings require an upgrade.
 
-**Stopwatch test.** Compare a five-minute lock during a call with five minutes away for coffee.
+**Clockwise test.** Compare a five-minute lock during a call with five minutes away for coffee.
 Try offering a choice on return to keep counting work or treat that interval as a break.
 A prompt can interrupt a call. Compare it with the [manual choice][controls].
 If already paused or on break, keep that state and skip any prompt.
@@ -115,7 +115,7 @@ The app requires no account. The listed purchase is a tip.
 A picture cannot show whether a drag starting on a button cancels its click. Hiding controls
 also makes their location harder to discover.
 
-**Stopwatch test.** Keep the action button visible. Check the [existing drag rule][press] by
+**Clockwise test.** Keep the action button visible. Check the [existing drag rule][press] by
 moving four points from Play and back before releasing. The timer should stay stopped. A
 stationary click on Play should start it, and clicking digits should do nothing. Dragging
 Pause while running should leave the choice closed. Repeat the [pointer tests][press-tests]
@@ -132,7 +132,7 @@ controls on pages 6 and 12. The count warns of overlap only after it starts.
 The [guide’s edition table on page 13][guide-editions] puts the name field and custom colors
 in Pro. Both sources include floating windows, Dashboard and the Dock count in Lite.
 
-**Stopwatch test.** Start Writing on one display and select Reading on another. Both panels
+**Clockwise test.** Start Writing on one display and select Reading on another. Both panels
 should show Reading. Under the [selected design](task-switching.md), after ten seconds
 Reading should have gained ten seconds and Writing should stay fixed.
 Mark the active task in the menu. On 24 December, Stopwatch ran without a Dock icon.
@@ -152,7 +152,7 @@ Can you start unnamed work and label it later entirely by keyboard? **Unverified
 link. Starting a timer via a link uses a task ID. Neither establishes that the regular
 interface supports starting without a task or every step of reassignment from the keyboard.
 
-**Stopwatch test.** Start at zero without a name. At 30 seconds, assign Writing using only
+**Clockwise test.** Start at zero without a name. At 30 seconds, assign Writing using only
 the keyboard. Both readings should keep ticking, with the first 30 seconds credited to Writing.
 Labeling later risks changing the wrong interval. Escape should cancel without stopping time.
 
@@ -167,7 +167,7 @@ A preference can add a prompt if a different timer is running.
 a client or project. Formal [Tasks and billable status][toggl-fields] are paid features.
 [Premium and Enterprise workspaces][toggl-required] can require fields before a timer stops.
 
-**Stopwatch test.** Put a visible Play button next to each recent name. Return to Writing
+**Clockwise test.** Put a visible Play button next to each recent name. Return to Writing
 from Reading in one selection, then repeat by keyboard. A control that only appears on hover
 saves space but gives little indication that a row can restart work.
 
@@ -176,8 +176,8 @@ saves space but gives little indication that a row can restart work.
 [klokki]: klokki-slim.md#returning-to-a-task
 [controls]: ../README.md#start-take-a-break-or-pause
 [window]: ../README.md#the-widget-menu-and-detailed-window
-[press]: ../Sources/Stopwatch/TimerPress.swift
-[press-tests]: ../Tests/StopwatchTests/TimerPressTests.swift
+[press]: ../Sources/Clockwise/TimerPress.swift
+[press-tests]: ../Tests/ClockwiseTests/TimerPressTests.swift
 [forget]: https://dontforget.francescoleoni.com/mac
 [forget-store]: https://apps.apple.com/us/app/dont-forget-adhd-task-timer/id6759551127?platform=mac
 [forget-next]: https://dontforget.francescoleoni.com/

@@ -26,14 +26,18 @@ func validate(_ name: String) {
     else { fail("Use letters and digits separated by single spaces or hyphens.") }
 }
 
+let product = "Clockwise"
+let identifier = "com.github.verrchu.clockwise"
 let info = read("Info.plist")
 guard
     let fields = try? PropertyListSerialization.propertyList(
         from: Data(info.utf8), format: nil) as? [String: Any],
     let current = fields["CFBundleDisplayName"] as? String,
     fields["CFBundleName"] as? String == current,
-    fields["CFBundleIdentifier"] as? String == "com.github.verrchu.stopwatch",
-    fields["CFBundleExecutable"] as? String == "Stopwatch"
+    fields["CFBundleIdentifier"] as? String == identifier,
+    fields["CFBundleExecutable"] as? String == product,
+    fields["CFBundleIconFile"] as? String == "\(product).icns",
+    fields["CFBundlePackageType"] as? String == "APPL"
 else { fail("Check the app name and stable identity in Info.plist.") }
 validate(current)
 
@@ -51,6 +55,23 @@ validate(next)
 if mode == "check" && current != next {
     fail("Expected \(next) in Info.plist, found \(current).")
 }
+
+// A display name may contain spaces. Never infer Swift targets or the data domain from it.
+let sources = "Sources/\(product)"
+let tests = "Tests/\(product)Tests"
+let icon = root.appending(path: "Resources/\(product).icns")
+let package = read("Package.swift")
+guard package.contains("name: \"\(product)\""),
+    package.contains("name: \"\(product)Tests\""),
+    read("\(sources)/\(product)App.swift").contains("class \(product)App:"),
+    read("\(sources)/SessionStore.swift").contains("\"\(identifier)\""),
+    read("\(tests)/AppWindowTests.swift").contains("@testable import \(product)"),
+    icon.resolvingSymlinksInPath().path == icon.path,
+    (try? icon.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile) == true
+else { fail("Check the project identity and source paths in docs/renaming.md.") }
+print("This tool changes the display name. Review the project identity separately.")
+print("  Product \(product), \(sources), \(tests), Resources/\(product).icns")
+print("  Bundle, preferences and Application Support use \(identifier)")
 
 // Match only the named fields and current instructions. Common names can also occur in
 // ordinary prose, links, code, the PR status context and earlier history entries.

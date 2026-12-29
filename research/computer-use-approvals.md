@@ -2,7 +2,7 @@
 
 24 December 2026 · [Issue #25][issue]
 
-**Batch desktop checks on one Stopwatch build.** Builds, tests and reviews can run in
+**Batch desktop checks on one Clockwise build.** Builds, tests and reviews can run in
 parallel from the command line without opening a different app for every check.
 
 ## What likely triggered the prompts
@@ -37,7 +37,7 @@ prompt. A change of target app is the most likely explanation for at least some 
    The build script builds without launching the app. [`./run.sh`][run] opens it.
 2. Give the coordinator the app path, code commit and remaining native checks. Group these
    checks on the same build, including any screenshots needed for the history. Check which
-   build is running first. Since 26 December 2026, Stopwatch [saves tasks and sessions][saved]
+   build is running first. Since 26 December 2026, Clockwise [saves tasks and sessions][saved]
    on this Mac. Use a disposable home for sample data and leave the live timer alone.
 3. Share evidence with reviewers and identify any checks still outstanding. If a prompt blocks
    the desktop work, continue independent checks while waiting for the owner.

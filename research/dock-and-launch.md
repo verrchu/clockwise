@@ -1,24 +1,24 @@
-# Opening Stopwatch from the Dock
+# Opening Clockwise from the Dock
 
 **27 December 2026 · [Research #134][study] for [decision #120][decision].**
 This study predates the [Dock and main window change](../CHANGELOG.md#dock-and-main-window).
-Stopwatch now follows the recommendation below. See the
+Clockwise now follows the recommendation below. See the
 [current controls](../README.md#the-widget-menu-and-detailed-window)
 and [Settings](../README.md#settings) for instructions.
 
 ## Recommendation
 
-Keep the widget as the main way to track time. Give Stopwatch a running Dock icon **and**
+Keep the widget as the main way to track time. Give Clockwise a running Dock icon **and**
 keep its menu bar button. The detailed window can grow beyond Calendar Demo without
 changing the way people get to it.
 
-Use this Telegram-style interaction as the design target. Launch Stopwatch, choose a task,
+Use this Telegram-style interaction as the design target. Launch Clockwise, choose a task,
 then press **⌘W** in the detailed window. Keep working with the floating timer. Click the
-Dock icon to return to the same calendar date and view. With Stopwatch in front, **⌘Q**
+Dock icon to return to the same calendar date and view. With Clockwise in front, **⌘Q**
 saves and quits the app.
 
 Make **Open main window on launch** a local preference, **on by default**. It affects
-only a fresh, intentional launch. Put it in **Stopwatch → Settings…** (⌘,) and make that
+only a fresh, intentional launch. Put it in **Clockwise → Settings…** (⌘,) and make that
 same settings window available from the menu bar button.
 
 - **Always opening** is easy to discover. It also puts a large, currently empty calendar
@@ -39,7 +39,7 @@ same settings window available from the menu bar button.
   window. Its guide separates Dock visibility from starting at login. It doesn’t establish
   the same launch default or Dock reopen behavior.
 - [Docker Desktop][docker] separates opening the dashboard on startup from starting at
-  login. Its dashboard switch defaults to off. Stopwatch would favor discoverability.
+  login. Its dashboard switch defaults to off. Clockwise would favor discoverability.
 - [LocalSend’s Mac delegate][localsend] calls `showLocalSendFromMenuBar()` when AppKit
   asks it to reopen. That gives Dock and menu requests a common path.
 
@@ -63,7 +63,7 @@ Keep [standard application menus][menus], including Quit, Close Window, Minimize
 Keep task editing shortcuts working. Ordinary timer clicks should leave the current app
 in front. Test name entry separately because it needs keyboard focus.
 
-**Login and restoration.** Stopwatch has no built-in login option. If added, start quietly
+**Login and restoration.** Clockwise has no built-in login option. If added, start quietly
 on a confirmed login launch. Distinguish it from a manual launch before enabling it.
 Follow [Apple’s launch guidance][launch] by keeping useful context. During a run, preserve
 the selected date, view and window position through close and reopen. Across launches,
@@ -74,14 +74,14 @@ or silently override a quiet start. The last tracked task still returns paused.
 ## How this fits AppKit
 
 1. **Keep the app running.** In the [earlier app][before], `Info.plist` set `LSUIElement`
-   and `StopwatchApp` requested [accessory][accessory] mode. For a permanent Dock icon,
+   and the app delegate requested [accessory][accessory] mode. For a permanent Dock icon,
    remove both overrides and use the [regular][regular] policy. Keep the status item
-   and [nonactivating panels](../Sources/Stopwatch/TimerPanel.swift).
+   and [nonactivating panels](../Sources/Clockwise/TimerPanel.swift).
    Return false when AppKit asks [whether to quit after closing the last window][last].
    Keep the existing asynchronous save and shutdown path for Quit.
 2. **Have one owner for the window.** The original `TimerMenu` cleared its calendar
    reference on close, so the next window opened in Week.
-   [CalendarWindow](../Sources/Stopwatch/CalendarWindow.swift) already handles
+   [CalendarWindow](../Sources/Clockwise/CalendarWindow.swift) already handles
    ⌘W and sets [`isReleasedWhenClosed`][release] to false. Keep a strong reference in an
    app-level controller after close for quick reuse. Keep the timer session independent.
 3. **Handle explicit requests.** Send Dock and Finder [reopen events][reopen], menu commands

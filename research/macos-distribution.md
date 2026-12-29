@@ -1,4 +1,4 @@
-# Installing and sharing Stopwatch outside the Mac App Store
+# Installing and sharing Clockwise outside the Mac App Store
 
 **24 December 2026.** This note describes copying a local build in Finder. See the
 [README](../README.md#run-the-timer) for the current `./install.sh` instructions.
@@ -9,7 +9,7 @@ for current costs, Homebrew and a proposed approach that starts with source rele
 
 ## Local builds
 
-[`run.sh`](../run.sh) calls [`build.sh`](../build.sh) and opens `dist/Stopwatch.app`. The app
+[`run.sh`](../run.sh) calls [`build.sh`](../build.sh) and opens `dist/Clockwise.app`. The app
 runs independently of the repository. Copy it to `~/Applications` on the build Mac without a
 paid developer account. Rebuilding updates only the copy in `dist`.
 
@@ -47,9 +47,9 @@ can block a downloaded copy. Uploading it to GitHub wouldn’t change that.
    `stapler` and test Gatekeeper by downloading the ZIP in a browser on a clean Mac. Unzip,
    copy and open the app with default security settings before publishing the release.
 
-For updates, download the next release, unzip it, quit Stopwatch, replace the app and reopen it.
+For updates, download the next release, unzip it, quit Clockwise, replace the app and reopen it.
 There’s no automatic updater. The 24 December build cleared readings on quit. Since
-26 December 2026, Stopwatch [saves tasks and sessions locally](../README.md#saved-tasks).
+26 December 2026, Clockwise [saves tasks and sessions locally](../README.md#saved-tasks).
 
 [release]: https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases
 [artifacts]: https://docs.github.com/en/actions/how-tos/manage-workflow-runs/download-workflow-artifacts

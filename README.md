@@ -11,7 +11,7 @@ one-click pauses, turn off **Offer breaks on pause** in [Settings](#settings).
 
 ![Writing in progress beside the task list with Show Main Window, Settings and Quit][tasks]
 
-[See the current app](CHANGELOG.md#clockwise) or
+[See the current app](CHANGELOG.md#separate-app-storage) or
 [browse the full history](CHANGELOG.md) to compare layouts, controls and behavior over time.
 
 [tasks]: docs/changelog/issue-139-menu.png
@@ -84,18 +84,15 @@ running, the script stops. Choose **Quit** in the task list, rerun `./install.sh
 and reopen the app in Finder. The same command updates a copy you previously put in your
 Applications folder by hand.
 
-**Updating from Stopwatch?** Quit the old copy and move `Stopwatch.app` out of
-`~/Applications` before running `./install.sh`. Keep it until you’ve checked your tasks,
-history and settings in the new app. Both versions use the same [data folder](#saved-tasks).
-Leave that folder in place and run only one copy at a time. The installer stops if it finds
-a previous copy under another name or an unrelated app at the destination.
+**Moving from an earlier app identity?** Even the [first build with this name][first-name]
+used a different bundle identifier. This version starts with an empty task list, default
+settings and a new window position. It leaves earlier data alone. It does not import it.
 
-**Updating from the first SQLite version?** Your first launch with GRDB starts with an empty
-task list. The app leaves the old `stopwatch.sqlite` file in place. It saves new work in
-[`tracking.sqlite`](#saved-tasks). The old tasks and readings stay separate.
+Quit the earlier app. If the installer or build reports a conflict, check the item in
+`~/Applications` or `dist`. Move your own earlier copy to a safe folder before trying
+again. Leave unrelated apps in place. Keep your old copy if you need to open its history.
 
-**Updating from a version that kept tasks in memory?** Write down any readings you need
-before quitting that version. It clears them on quit, so the new version starts empty.
+[first-name]: CHANGELOG.md#clockwise
 
 The [publishing comparison](research/publishing.md) covers proposed downloads, Homebrew
 and the Mac App Store. For now, install from source as described above.
@@ -229,7 +226,7 @@ If you’ve created tasks but never started one, the list returns with no task s
 See [Writing paused after reopening][restored] in the first version with saved tasks.
 
 The app keeps its SQLite database at
-`~/Library/Application Support/com.github.verrchu.stopwatch/tracking.sqlite`.
+`~/Library/Application Support/com.github.verrchu.clockwise/tracking.sqlite`.
 The installed app and development builds use the same file. Only one copy can use it at a time.
 
 - If the app can’t open the file, it explains why and quits without replacing it. Close any
@@ -431,25 +428,25 @@ fresh sessions, rounding, synchronized ticks, changing the break setting during 
 break, the slider and confirmation, elapsed and allotted break time, the cup slide and its
 reversal, clicks, drags, placement, local time changes, calendar navigation, hover highlights
 and accessibility settings. Tests check compact and expanded task names, the menu bar icon
-and the blue fill at 1× and 2×. [Window tests](Tests/StopwatchTests/AppWindowTests.swift)
+and the blue fill at 1× and 2×. [Window tests](Tests/ClockwiseTests/AppWindowTests.swift)
 cover the launch preference, early reopen requests, window bounds and menu commands.
-[Calendar tests](Tests/StopwatchTests/CalendarTests.swift) cover continuous weeks, year
+[Calendar tests](Tests/ClockwiseTests/CalendarTests.swift) cover continuous weeks, year
 paging, leap days and repeated changes of scroll direction.
-[Year grid tests](Tests/StopwatchTests/CalendarYearDaysTests.swift) check date placement,
+[Year grid tests](Tests/ClockwiseTests/CalendarYearDaysTests.swift) check date placement,
 clicks, tooltips and accessibility after resizing or changing years.
-[Calendar appearance tests](Tests/StopwatchTests/CalendarAppearanceTests.swift) check the
+[Calendar appearance tests](Tests/ClockwiseTests/CalendarAppearanceTests.swift) check the
 compact header, timeline spacing, weekday and weekend digits, today’s ring and glass tint.
-[History reader tests](Tests/StopwatchTests/WorkHistoryTests.swift) cover overlapping work,
+[History reader tests](Tests/ClockwiseTests/WorkHistoryTests.swift) cover overlapping work,
 breaks, exact switches and recovery.
-[Calendar history tests](Tests/StopwatchTests/CalendarHistoryTests.swift) check local days,
+[Calendar history tests](Tests/ClockwiseTests/CalendarHistoryTests.swift) check local days,
 bounded queries, visibility, live readings and failed reads.
-[Timeline tests](Tests/StopwatchTests/TimelineBlockTests.swift) check overlapping lanes,
+[Timeline tests](Tests/ClockwiseTests/TimelineBlockTests.swift) check overlapping lanes,
 short sessions at different zoom levels, midnight, clock changes and the live marker.
-[Month and Year tests](Tests/StopwatchTests/CalendarActivityTests.swift) check task totals,
+[Month and Year tests](Tests/ClockwiseTests/CalendarActivityTests.swift) check task totals,
 the running task’s position, overlapping work, local midnight and days with 23 or 25 hours.
 
 Tests also cover database upgrades, one-second saves, shutdown and recovery. The
-[background save tests](Tests/StopwatchTests/AsyncStorageTests.swift) hold a real write open
+[background save tests](Tests/ClockwiseTests/AsyncStorageTests.swift) hold a real write open
 while the timer advances, switches tasks and quits. They also check slow startup, retries,
 discarding unsaved changes and rollback on cancellation.
 
