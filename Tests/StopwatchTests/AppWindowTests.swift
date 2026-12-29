@@ -3,6 +3,19 @@ import Testing
 
 @testable import Stopwatch
 
+@Test func appNameComesFromTheBundleInsteadOfTheExecutable() throws {
+    let directory = FileManager.default.temporaryDirectory.appending(path: "\(UUID()).app")
+    let contents = directory.appending(path: "Contents")
+    try FileManager.default.createDirectory(at: contents, withIntermediateDirectories: true)
+    defer { try? FileManager.default.removeItem(at: directory) }
+    let info = try PropertyListSerialization.data(
+        fromPropertyList: ["CFBundleDisplayName": "Example Timer", "CFBundleExecutable": "Timer"],
+        format: .xml, options: 0)
+    try info.write(to: contents.appending(path: "Info.plist"))
+    let bundle = try #require(Bundle(url: directory))
+    #expect(bundle.appName == "Example Timer")
+}
+
 @MainActor
 @Test func restoredCalendarUsesValidGeometryWhenDisplaysChange() {
     let display = NSRect(x: -1600, y: 30, width: 1600, height: 900)
@@ -51,6 +64,11 @@ import Testing
     let owner = TimerMenu(session: TimerSession())
     let main = owner.mainMenu()
     let app = try #require(main.items.first?.submenu)
+    let name = Bundle.main.appName
+    #expect(app.title == name)
+    for action in ["About", "Hide", "Quit"] {
+        #expect(app.item(withTitle: "\(action) \(name)") != nil)
+    }
     let settings = try #require(app.item(withTitle: "Settings…"))
     #expect(settings.target === owner)
     #expect(settings.action == #selector(TimerMenu.showSettings))

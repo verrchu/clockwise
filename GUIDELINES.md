@@ -5,7 +5,7 @@
 Check proposals, dependencies and pull requests against the
 [product commitments](README.md#product-commitments).
 
-- Keep Stopwatch free and open source. Never add paid plans, subscriptions, purchases or
+- Keep the app free and open source. Never add paid plans, subscriptions, purchases or
   features behind a paywall.
 - Keep all user data on the user’s Mac. The app must work offline. Exclude accounts and
   sign-in, even as optional features. Do not add telemetry, cloud sync or server-side tracking.
@@ -15,8 +15,8 @@ Check proposals, dependencies and pull requests against the
 
 ## Choosing dependencies
 
-Before writing custom code for a common task, consider macOS APIs, packages Stopwatch already
-uses and mature third-party libraries. For example, Stopwatch uses GRDB for SQLite database
+Before writing custom code for a common task, consider macOS APIs, packages the app already
+uses and mature third-party libraries. For example, the app uses GRDB for SQLite database
 access. For logging, consider Apple’s `Logger` API.
 
 Prefer an established option when it meets the app’s needs and reduces ongoing maintenance.
@@ -161,7 +161,7 @@ Earlier results stay with the old commit. A comment alone needs no rerun.
 
 Use command-line checks such as `swift test`, `./build.sh` and `gh` for routine work. Send the
 coordinator any checks that need the desktop. The coordinator batches them in one Computer Use
-session where practical, using the Stopwatch build for the revision under test. Avoid opening
+session where practical, using the app build for the revision under test. Avoid opening
 new helper apps for each check. Protect the owner’s live timer and share results and screenshots
 with the reviewer. Repeat specific checks when needed. See [Computer Use approvals][approvals].
 
@@ -217,6 +217,15 @@ be mistaken for current instructions, date it and link to the current guidance.
 Reviewers check instructions, examples and links against the reviewed revision, including
 relevant text outside the diff. Verify that the [app history](#app-history) covers every
 user-facing change and that the navigation marks the latest snapshot as current.
+
+## Renaming the app
+
+For every app name change, follow the [rename checklist](docs/renaming.md). Use
+[`scripts/app-name.swift`](scripts/app-name.swift) to preview, apply and verify the rename.
+Run `./Tests/rename.sh` and `./Tests/install.sh` alongside the Swift suite. Keep new name
+references in sync with the script and tests when changing documentation or packaging.
+Preserve existing users’ data and earlier app history. Track any changes to external
+names such as the repository or a Homebrew cask separately.
 
 ## App history
 

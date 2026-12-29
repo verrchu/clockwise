@@ -2,5 +2,6 @@
 set -eu
 cd "$(dirname "$0")"
 
+name=$(./scripts/app-name.swift name)
 ./build.sh
-open -g "dist/Stopwatch.app"
+open -g "dist/$name.app"

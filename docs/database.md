@@ -1,6 +1,6 @@
 # Stopwatch database
 
-Stopwatch stores [local data](../README.md#saved-tasks) in `tracking.sqlite`. Each task can
+The app stores [local data](../README.md#saved-tasks) in `tracking.sqlite`. Each task can
 have any number of sessions. Every work period and every break belongs to exactly one task.
 GRDB maintains an independent table of completed migrations.
 
@@ -32,12 +32,12 @@ erDiagram
 ```
 
 **PK** marks a primary key, **FK** a foreign key and **UK** a unique field. The SQLite header’s
-`application_id` identifies Stopwatch (`0x53545743`). GRDB’s [DatabaseMigrator][migrator] records
+`application_id` identifies the app (`0x53545743`). GRDB’s [DatabaseMigrator][migrator] records
 each applied migration in `grdb_migrations`. The first identifier is `v001`.
 
 The first GRDB launch starts empty. If you have data from [the earlier release][earlier],
 `stopwatch.sqlite` stays in the same folder, separate from the new database. Its migration
-history used `PRAGMA user_version`. Stopwatch leaves that file alone.
+history used `PRAGMA user_version`. The app leaves that file alone.
 
 [migrator]: https://github.com/groue/GRDB.swift/blob/v7.12.1/GRDB/Migration/DatabaseMigrator.swift
 [earlier]: ../CHANGELOG.md#saved-tasks-and-sessions
@@ -54,13 +54,13 @@ Starting a break closes the work row and inserts a break for the same task. Only
 `planned_seconds`, in five-minute steps from 300 to 3600. Switching tasks closes the old row and
 opens the new one at the same instant in one transaction. Pause and normal quit close the row.
 
-Timestamps are Unix seconds in UTC. The Mac’s current time zone controls display. Stopwatch
+Timestamps are Unix seconds in UTC. The Mac’s current time zone controls display. The app
 measures durations with `ContinuousClock` so clock changes cannot add or subtract work.
 Each tick updates the current row’s `last_saved_at` and whole elapsed seconds. A normal stop
 rounds the entire interval to the nearest second, with half a second rounding up.
 
 For example, after a crash at 09:03 the last save might show 180 seconds of work. On reopening
-at 10:00, Stopwatch sets `ended_at` to that row’s `last_saved_at` and keeps the 180 seconds.
+at 10:00, the app sets `ended_at` to that row’s `last_saved_at` and keeps the 180 seconds.
 The next Play inserts a fresh row. Reopening again leaves the closed row unchanged.
 
 ## Background saves
@@ -135,19 +135,19 @@ closing. GRDB reads and writes run asynchronously. The menu and panels appear on
 validation and recovery succeed. A Quit request during launch waits for startup and closes
 the store without presenting the timer.
 
-Stopwatch locks its data directory before opening a file. On first launch it builds the
+The app locks its data directory before opening a file. On first launch it builds the
 database in a temporary directory alongside its destination. It validates the result and
 closes the connection before moving the file into place in one atomic operation. If another
 file appears at the destination, the original stays intact. If setup fails, launch again
 after resolving the error.
 
-For an existing file, Stopwatch checks its identity and requires a complete sequence of
+For an existing file, the app checks its identity and requires a complete sequence of
 known migration identifiers from the beginning. An empty file, an unknown identifier or a
 gap in the sequence stops launch before migration or recovery. GRDB applies each remaining
 step in order. If a step fails, GRDB rolls back that step and its identifier. Earlier
 successful steps remain committed. The next launch retries from the failed step.
 
 After migration, a single transaction checks integrity and foreign keys, validates the
-saved readings and closes any interrupted interval at the last save. Stopwatch rejects
+saved readings and closes any interrupted interval at the last save. The app rejects
 symbolic links and files with multiple hard links before recovery. Before writing, the running
 copy checks that its path still points to the original file.

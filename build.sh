@@ -2,9 +2,24 @@
 set -eu
 cd "$(dirname "$0")"
 
+name=$(./scripts/app-name.swift name)
+app="dist/$name.app"
+can_build_here() {
+    [ ! -L dist ] && [ ! -L "$app" ] || return 1
+    [ -e "$app" ] || return 0
+    links=$(find "$app" -type l -print -quit) || return 1
+    info="$app/Contents/Info.plist"
+    [ -z "$links" ] && [ -f "$info" ] &&
+        [ "$(plutil -extract CFBundleIdentifier raw "$info")" = com.github.verrchu.stopwatch ] &&
+        [ "$(plutil -extract CFBundleExecutable raw "$info")" = Stopwatch ]
+}
+if ! can_build_here; then
+    printf 'Refusing to overwrite an unrelated item or link at %s.\n' "$app" >&2
+    exit 1
+fi
+
 swift build --configuration release --product Stopwatch
 bin_dir=$(swift build --configuration release --show-bin-path)
-app="dist/Stopwatch.app"
 executable="$app/Contents/MacOS/Stopwatch"
 icon="$app/Contents/Resources/Stopwatch.icns"
 notice="$app/Contents/Resources/GRDB-LICENSE.txt"

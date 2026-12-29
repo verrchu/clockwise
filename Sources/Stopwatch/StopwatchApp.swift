@@ -85,23 +85,25 @@ final class StopwatchApp: NSObject, NSApplicationDelegate {
     }
 
     private func showOpenError(_ error: StorageError) {
+        let name = Bundle.main.appName
         let alert = NSAlert()
-        alert.messageText = "Stopwatch can’t open your tasks"
+        alert.messageText = "\(name) can’t open your tasks"
         alert.informativeText =
             switch error {
             case .inUse:
                 "Another copy is using the database. Quit that copy before opening this one."
             case .linked:
-                "The database has multiple hard links. Quit any other copy of Stopwatch, then "
+                "The database has multiple hard links. Quit any other copy of \(name), then "
                     + "use an independent copy of the database in Application Support."
             case .newerVersion:
-                "This database needs a newer version of Stopwatch. Update the app to open your tasks."
+                "This database needs a newer version of \(name). Update the app to open your tasks."
             case .damaged:
                 "The database appears damaged or incompatible. Keep the original file and "
-                    + "restore a known good backup before reopening Stopwatch."
+                    + "restore a known good backup before reopening \(name)."
             case .unavailable:
                 "Check free space and read and write access to "
-                    + "~/Library/Application Support/com.github.verrchu.stopwatch/ before reopening Stopwatch."
+                    + "~/Library/Application Support/com.github.verrchu.stopwatch/ "
+                    + "before reopening \(name)."
             }
         alert.addButton(withTitle: "Quit")
         NSApp.activate()
@@ -110,7 +112,7 @@ final class StopwatchApp: NSObject, NSApplicationDelegate {
 
     private func retrySave() -> Bool {
         let alert = NSAlert()
-        alert.messageText = "Stopwatch can’t save changes"
+        alert.messageText = "\(Bundle.main.appName) can’t save changes"
         alert.informativeText =
             "Check free space and write access to Application Support, then retry. "
             + "Quitting discards changes since the last successful save."
