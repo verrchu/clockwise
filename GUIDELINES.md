@@ -11,7 +11,7 @@ Check proposals, dependencies and pull requests against the
   sign-in, even as optional features. Do not add telemetry, cloud sync or server-side tracking.
 - Target the macOS desktop on Apple M-series Macs only. Skip Intel builds, ports to other
   platforms and compatibility work for older macOS versions, including backports and fallback
-  interfaces. The [build minimum](README.md#run-the-timer) can change as the app evolves.
+  interfaces. The [build minimum](README.md#installation) can change as the app evolves.
 
 ## Choosing dependencies
 

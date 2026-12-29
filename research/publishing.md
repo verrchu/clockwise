@@ -2,11 +2,11 @@
 
 **27 December 2026 · [Research #131][issue] for [publishing #130][parent].**
 
-**Update, 29 December 2026.** [Install from source](../README.md#run-the-timer). The
-maintainer’s [personal Homebrew tap][tap] can host multiple casks. The proposed Clockwise
-cask needs a published download first. The project has deferred notarization, so Gatekeeper
-can block the [locally signed ZIP](../docs/packaging.md). The cost comparison below
-describes the original proposal for a notarized download.
+**Update, 29 December 2026.** [Install from Homebrew or source](../README.md#installation).
+The maintainer’s [personal tap][tap] distributes the [same ZIP as GitHub Releases][release].
+Homebrew installed v0.1.0, but the macOS security assessment (`spctl`) rejected the app.
+[Build from source](../README.md#build-from-source) for a normal first launch. The cost
+comparison below describes the original proposal for a notarized download.
 
 **Start with tagged source releases and a small project page.** This costs $0 and requires
 no Apple developer enrollment. If a ready-to-open app is worth **US$99 a year**, add a
@@ -142,6 +142,7 @@ available regardless of how the app is distributed.
 worth the annual membership and public signing identity? The Store can wait either way.
 
 [tap]: https://github.com/verrchu/homebrew-tap
+[release]: https://github.com/verrchu/clockwise/releases/latest
 [issue]: https://github.com/verrchu/clockwise/issues/131
 [parent]: https://github.com/verrchu/clockwise/issues/130
 [ci]: https://github.com/verrchu/clockwise/issues/132

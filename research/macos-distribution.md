@@ -1,7 +1,7 @@
 # Installing and sharing Clockwise outside the Mac App Store
 
 **24 December 2026.** This note describes copying a local build in Finder. See the
-[README](../README.md#run-the-timer) for the current `./install.sh` instructions.
+[README](../README.md#build-from-source) for the current `./install.sh` instructions.
 
 For future downloads, attach a ZIP containing a signed, notarized app to a GitHub Release.
 This was the recommendation on 24 December. See the [27 December comparison](publishing.md)

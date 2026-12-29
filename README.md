@@ -11,10 +11,79 @@ one-click pauses, turn off **Offer breaks on pause** in [Settings](#settings).
 
 ![Writing in progress beside the task list with Show Main Window, Settings and Quit][tasks]
 
-[See the current app](CHANGELOG.md#separate-app-storage) or
+[Install the app](#installation), [see its current state](CHANGELOG.md#separate-app-storage) or
 [browse the full history](CHANGELOG.md) to compare layouts, controls and behavior over time.
 
 [tasks]: docs/changelog/issue-139-menu.png
+
+## Installation
+
+Use an **Apple silicon Mac (M-series) running macOS 26 or later**. We recommend
+[building from source](#build-from-source) for a normal first launch. macOS may block the
+[Homebrew download](#homebrew).
+
+Both methods install the app at `~/Applications/Clockwise.app`. It includes
+[GRDB](https://github.com/groue/GRDB.swift), uses the SQLite library built into macOS
+and works offline.
+
+**Switching installers?** Quit the app first. Move your own manual copy to a safe folder
+before switching to Homebrew. Uninstall the cask before switching to a source build.
+Leave unrelated apps in place. [Saved tasks](#saved-tasks) live outside the app bundle.
+
+### Build from source
+
+Install Xcode or Command Line Tools with Swift 6.2+ and the macOS 26+ SDK. Download and
+extract **Source code (zip)** from the [latest release][release] or clone this repository.
+Run the installer from the source directory.
+
+```sh
+./install.sh
+```
+
+The first build needs internet access to fetch Swift packages. The installer creates your
+Applications folder if needed, requires no administrator access and never opens or quits
+the app. To update, quit the app, get the new source and run `./install.sh` again.
+If the build reports a conflict in `dist`, move your own previous build aside and retry.
+
+### Homebrew
+
+**First launch may be blocked.** Homebrew installed v0.1.0 in our test, but macOS rejected
+the app during a [Gatekeeper][gatekeeper] check (`spctl`). The download has an ad hoc
+signature and Apple hasn’t notarized it.
+
+With [Homebrew](https://brew.sh) installed, get the [prebuilt release][release] from the
+maintainer’s [personal tap][tap].
+
+```sh
+brew install --cask --appdir="$HOME/Applications" verrchu/tap/clockwise
+```
+
+If macOS blocks launch, keep your security settings in place. Run
+`brew uninstall --cask verrchu/tap/clockwise` and [build from source](#build-from-source).
+
+To update, quit the app and run both commands.
+
+```sh
+brew update
+brew upgrade --cask --appdir="$HOME/Applications" verrchu/tap/clockwise
+```
+
+[release]: https://github.com/verrchu/clockwise/releases/latest
+[tap]: https://github.com/verrchu/homebrew-tap
+[gatekeeper]: https://support.apple.com/en-us/102445
+
+### Run the timer
+
+After installing with [Homebrew](#homebrew) or [from source](#build-from-source),
+choose **Go → Home** in Finder and open **Applications**. Look for **Clockwise**, with a
+mint beam crossing two rings on a dark blue square. Double-click it to open the timer.
+
+**Moving from an earlier app identity?** Even the [first build with this name][first-name]
+used a different bundle identifier. This version starts with an empty task list, default
+settings and a new window position. It leaves earlier data alone. It does not import it.
+Keep your old copy if you need to open its history.
+
+[first-name]: CHANGELOG.md#clockwise
 
 ## Product commitments
 
@@ -57,45 +126,6 @@ The app remembers each choice on this Mac.
 ![Settings with independent switches for opening the main window and offering breaks][settings]
 
 [settings]: docs/changelog/issue-139-settings.png
-
-## Run the timer
-
-Use an M-series Mac running **macOS 26 or later**. The minimum macOS version can rise in future
-releases. Install Xcode or Command Line Tools with Swift 6.2+ and the macOS 26+ SDK. From the
-repository root, run
-
-```sh
-./install.sh
-```
-
-The first build needs internet access. Swift Package Manager fetches
-[GRDB](https://github.com/groue/GRDB.swift) and resolves the test dependencies too. The
-installed app uses the SQLite library included with macOS and works offline.
-
-The script builds the app and installs it at `~/Applications/Clockwise.app` on this Mac.
-It creates your Applications folder if needed, requires no administrator access and never
-opens or quits the app.
-
-In Finder, choose **Go → Home** and open **Applications**. Look for **Clockwise**, with a
-mint beam crossing two rings on a dark blue square. Double-click it to open the timer.
-
-**To update**, get the latest source and run `./install.sh` again. If the installed copy is
-running, the script stops. Choose **Quit** in the task list, rerun `./install.sh`
-and reopen the app in Finder. The same command updates a copy you previously put in your
-Applications folder by hand.
-
-**Moving from an earlier app identity?** Even the [first build with this name][first-name]
-used a different bundle identifier. This version starts with an empty task list, default
-settings and a new window position. It leaves earlier data alone. It does not import it.
-
-Quit the earlier app. If the installer or build reports a conflict, check the item in
-`~/Applications` or `dist`. Move your own earlier copy to a safe folder before trying
-again. Leave unrelated apps in place. Keep your old copy if you need to open its history.
-
-[first-name]: CHANGELOG.md#clockwise
-
-The [publishing comparison](research/publishing.md) covers proposed downloads, Homebrew
-and the Mac App Store. For now, install from source as described above.
 
 ## Start or switch tasks
 
@@ -470,6 +500,7 @@ reports into GitHub issues, reviewed pull requests and merged changes. See the
 [development guidelines](GUIDELINES.md) for the workflow and
 [Computer Use approvals](research/computer-use-approvals.md) for desktop testing.
 
+See the [publishing comparison](research/publishing.md) for distribution options and costs.
 Maintainers can [preview a release package and upload a GitHub draft](docs/upload.md).
 The preview works offline. Publication requires a separate decision.
 
