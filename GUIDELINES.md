@@ -76,13 +76,11 @@ Keep the [issue status](#issue-status) current at each handoff.
 2. **Implement.** Work in the assigned slot, check the change against the issue and
    [update the documentation](#keep-documentation-current). Push the branch and open a PR
    targeting `main` with a summary, verification results and a closing reference such as
-   `Closes #42`. When ready for review, [decide whether to run PR checks](#manual-pr-checks).
-   Post the full head commit SHA on the PR and send the coordinator the PR link and SHA.
-   If checks apply, start them and share the run URL on the PR and with the coordinator.
-   Review can start while the checks run. Share the result on the PR when it arrives.
+   `Closes #42`. Follow the [local checks policy](#manual-pr-checks). Post the full head commit
+   SHA and local results on the PR. Send the coordinator the PR link and SHA.
 3. **Review independently.** The coordinator spawns a separate reviewing agent with the issue, PR
-   and exact head SHA. The reviewer reads the issue and diff, confirms whether checks apply
-   and verifies any run against that SHA. They check the acceptance criteria and
+   and exact head SHA. The reviewer reads the issue and diff, checks the local results and
+   independently verifies the changes at that SHA. They check the acceptance criteria and
    [documentation](#keep-documentation-current), then post findings on the PR. The reviewer
    may inspect the same slot read-only while the implementer pauses edits. Confirm that its
    HEAD matches the revision under review.
@@ -101,8 +99,30 @@ SHA. Respect branch protection and any required approvals.
 
 ## Manual PR checks
 
-**Stopwatch PR checks** is advisory. GitHub allows a merge without a successful run.
-Independent review and agreement on the exact revision still apply.
+**Hosted checks are paused for every PR.** Do not dispatch or rerun **Stopwatch PR checks**
+until the owner resumes hosted checks. Waiting for a suitable GitHub macOS runner can take
+longer than testing locally. [Issue #184](https://github.com/verrchu/stopwatch/issues/184)
+tracks alternative runners.
+
+Keep the [workflow](.github/workflows/pr-checks.yml) manual and maintained. When the build,
+toolchain or tests change, review its runner, commands and snapshot handling for compatibility.
+Leave automatic triggers off.
+
+For code, tests, dependencies, packaging or build changes, run the formatting check and full
+Swift suite locally with Xcode, including database and [snapshot tests](#visual-regression-tests).
+For documentation-only changes, check the affected content and links. Report the results and
+any limitations on the PR. Recheck changes after each push. Every PR still needs independent
+review and agreement on its exact head SHA.
+
+```sh
+./.githooks/pre-commit --all
+swift test --force-resolved-versions
+```
+
+<details>
+<summary>Hosted procedure for use only after the owner resumes checks</summary>
+
+The hosted result is advisory. GitHub allows a merge without a successful run.
 
 Use the full PR diff against `main` to decide whether to start the workflow.
 
@@ -110,10 +130,6 @@ Use the full PR diff against `main` to decide whether to start the workflow.
   content with no effect on the app, build or checks. This includes README screenshots.
 - **Run the workflow** for changes to code, tests, dependencies or anything that can affect
   the app, build, formatting or CI. This includes snapshot references used by tests.
-
-The [workflow](.github/workflows/pr-checks.yml) checks Swift formatting and runs the full Swift
-suite, including unit, database and [snapshot tests](#visual-regression-tests). Only a manual
-dispatch starts it. Opening a PR, pushing, commenting and merging never trigger a run.
 
 The implementer runs these commands in the assigned worktree. Check that the open PR targets
 `main`, `isCrossRepository` is false and the branch and SHA match the local checkout.
@@ -135,8 +151,9 @@ gh workflow run pr-checks.yml --ref "$branch"
 gh run list --workflow pr-checks.yml --event workflow_dispatch --branch "$branch" --commit "$sha"
 ```
 
-Replace the example ID with the run ID and watch to completion. The implementer and reviewer
-each verify the result with the last three commands from the PR branch.
+Share the run URL with the coordinator and on the PR. Review can start while checks run.
+Replace the example ID with the run ID and watch to completion. Post the result on the PR.
+The implementer and reviewer each verify it with the last three commands from the PR branch.
 
 ```sh
 run=12345678
@@ -151,11 +168,14 @@ Check that **PR checks** ran via `workflow_dispatch` and that `headSha` matches 
 that run. A passing run shows `success` in Actions and `SUCCESS` on the PR.
 
 Inspect failures with `gh run view "$run" --log-failed`. Share the cause and any remaining
-risk with the reviewer.
+risk with the reviewer. On snapshot failures, the `visual-diffs-<attempt>` artifact contains
+the synthetic reference, failure and difference PNGs for one day.
 
 After a push, amend or rebase that changes the SHA, reassess the full diff and review the new
 revision. If checks apply, start a fresh run even when the latest commit only edits documentation.
 Earlier results stay with the old commit. A comment alone needs no rerun.
+
+</details>
 
 ## Desktop testing
 
@@ -193,6 +213,21 @@ interactions.
 A missing reference fails the test. On a mismatch, compare the reference, failure and
 difference PNGs in `.build/visual-diffs`. These references were recorded on macOS 27.3.1 with
 Xcode 27.3. Fonts and symbols can change with the OS, so check versions before accepting a diff.
+
+If a Retina display produces images twice the reference dimensions, check the same build at
+1× before changing references. With Xcode 27.3 selected as above, this runs the full Swift
+Testing bundle at 1× for this process only. It leaves system display settings unchanged.
+
+```sh
+(
+  export DYLD_FRAMEWORK_PATH="$DEVELOPER_DIR/Platforms/MacOSX.platform/Developer/Library/Frameworks"
+  export DYLD_LIBRARY_PATH="$DEVELOPER_DIR/Platforms/MacOSX.platform/Developer/usr/lib"
+  runner="$DEVELOPER_DIR/Toolchains/XcodeDefault.xctoolchain/usr/libexec/swift/pm"
+  binary="$PWD/.build/debug/StopwatchTests.xctest/Contents/MacOS/StopwatchTests"
+  "$runner/swiftpm-testing-helper" --test-bundle-path "$binary" -AppleMagnifiedMode YES \
+    "$binary" --testing-library swift-testing
+)
+```
 
 After an intentional change, record only the affected sample. Use the first argument of
 `snapshot` as its name. For example, to update the break image, run

@@ -405,14 +405,12 @@ imports XCTest. The standalone Command Line Tools still suffice to build and ins
 See [visual regression tests](GUIDELINES.md#visual-regression-tests) for toolchain selection,
 image comparisons and updating references.
 
-Skip [manual PR checks](GUIDELINES.md#manual-pr-checks) when the full PR only changes
-documentation or other content that cannot affect the app, build or checks. Otherwise the
-implementer starts them on the PR branch when it is ready for review. The result is advisory
-and applies only to the tested commit. Every PR still gets independent review.
+[Hosted PR checks are paused](GUIDELINES.md#manual-pr-checks) because GitHub’s macOS runners
+can take a long time to become available. Keep the [workflow](.github/workflows/pr-checks.yml)
+up to date and leave it idle. Every PR still gets independent review.
 
-The [workflow](.github/workflows/pr-checks.yml) checks every tracked Swift file against the
-repository formatter settings, then runs the full Swift suite, including database and snapshot
-tests. To match the Apple silicon runner, use a clean checkout with Xcode 27.3 selected.
+For app, build or test changes, run the formatter check and full Swift suite locally.
+Use a clean checkout with Xcode 27.3 selected.
 
 ```sh
 ./.githooks/pre-commit --all
@@ -420,9 +418,8 @@ swift test --force-resolved-versions
 ```
 
 The formatting check reads the Git index, including `Package.swift`, without rewriting files.
-The **Stopwatch PR checks** status links the tested commit to its run. When snapshots differ,
-download the `visual-diffs-<attempt>` artifact from the failed run within one day. It contains only
-the synthetic reference, failure and difference PNGs for those comparisons.
+Include the results for the reviewed commit on the PR. For documentation-only changes,
+check the affected content and links.
 
 Run `swift test` to check task creation from the timer and menu, idle rows, direct pauses,
 competing drafts, name validation, switching, per-task totals,
