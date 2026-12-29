@@ -11,7 +11,7 @@ one-click pauses, turn off **Offer breaks on pause** in [Settings](#settings).
 
 ![Writing in progress beside the task list with Show Main Window, Settings and Quit][tasks]
 
-[See the current app](CHANGELOG.md#work-by-month-and-year) or
+[See the current app](CHANGELOG.md#paging-through-years) or
 [browse the full history](CHANGELOG.md) to compare layouts, controls and behavior over time.
 
 [tasks]: docs/changelog/issue-139-menu.png
@@ -165,7 +165,8 @@ available display. You can resize it down to 970 × 632 points on a display with
 - Scroll up or down in **Month** with a trackpad or mouse wheel. Six weeks slide under
   fixed weekday labels. You can stop with December and January on screen together.
   The heading shows the month in the middle of the grid.
-- Scroll up or down in **Year** to move to the previous or next full year.
+- Scroll up or down in **Year** to move to the previous or next full year. The arrow
+  keys and chevrons update all twelve months in place, even after scrolling.
 - Click a date in Week, Month or Year to open Day. Click a month name in Year to open Month.
 
 **Day** and **Week** show each stretch of work on the local time grid. A mint waveform marks
@@ -425,6 +426,8 @@ and the blue fill at 1× and 2×. [Window tests](Tests/StopwatchTests/AppWindowT
 cover the launch preference, early reopen requests, window bounds and menu commands.
 [Calendar tests](Tests/StopwatchTests/CalendarTests.swift) cover continuous weeks, year
 paging, leap days and repeated changes of scroll direction.
+[Year grid tests](Tests/StopwatchTests/CalendarYearDaysTests.swift) check date placement,
+clicks, tooltips and accessibility after resizing or changing years.
 [Calendar appearance tests](Tests/StopwatchTests/CalendarAppearanceTests.swift) check the
 compact header, timeline spacing, weekday and weekend digits, today’s ring and glass tint.
 [History reader tests](Tests/StopwatchTests/WorkHistoryTests.swift) cover overlapping work,

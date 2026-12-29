@@ -44,7 +44,35 @@
 | [Scrolling calendar][scroll141] | [Restyle (#126)][i126] | [Graphite calendar][glass126] |
 | [Graphite calendar][glass126] | [Zoom (#142)][i142] | [Timeline zoom][zoom142] |
 | [Timeline zoom][zoom142] | [Show work (#150)][i150] | [Work sessions][timeline150] |
-| [Work sessions][timeline150] | [Daily totals (#151)][i151] | **[Month and Year][work151] (current)** |
+| [Work sessions][timeline150] | [Daily totals (#151)][i151] | [Month and Year][work151] |
+| [Month and Year][work151] | [Faster paging (#170)][i170] | **[Year paging][year170] (current)** |
+
+## 29 December 2026
+
+### Paging through years
+
+[Month and Year][work151] added work shading to the annual calendar. Moving through
+several years could make the window hesitate. [Issue #170][i170] keeps the page in
+place for the arrow keys and chevrons and draws each month’s dates together. This cuts
+the delay when paging by keyboard, mouse or trackpad. [Source at `78d59dc`][s170]
+
+Press **⌘4** for the [twelve-month grid][c151year]. Scroll up or down one year at a
+time. Worked dates turn a deeper blue as hours add up. A white ring marks today, with
+mint shading during work. Hover for the daily total. Click a date to open Day or a month
+name to open Month. **⌘T** brings you back to today.
+
+- **Calendar** — The dark glass window opens in Week. Day and Week show work periods
+  side by side where they overlap. Pinch to zoom or click a period for its times. Month
+  groups work by task and day. **⌘W** closes the window while the timer keeps running.
+  Reopen it from the Dock or the menu bar. Settings can hide the window at launch.
+- **Timer** — A movable glass timer follows you across Spaces on each display. It shows
+  the task name, local time, session and task total. Creating a task here starts it.
+  Tasks added from the menu bar wait for **Play**. Starting one pauses any other task.
+- **Breaks** — Pause directly from the task list or use the timer to pause or plan a break
+  of 5 to 60 minutes. A cup slides into view and a blue fill advances behind the elapsed
+  and allotted times. **Play** starts a fresh session. Settings can skip the choice.
+- **Storage** — Stopwatch saves locally on changes and every active second. Quitting
+  ends work or a break. The last task reopens paused with its readings intact.
 
 ## 27 December 2026
 
@@ -1380,6 +1408,7 @@ button to start, stop and resume. There was no app to run yet.
 [zoom142]: #timeline-zoom
 [timeline150]: #work-sessions-on-the-timeline
 [work151]: #work-by-month-and-year
+[year170]: #paging-through-years
 [names121]: #long-task-names-on-the-timer
 [calendar122]: #calendar-demo
 [async108]: #background-saves
@@ -1450,6 +1479,7 @@ button to start, stop and resume. There was no app to run yet.
 [s142]: https://github.com/verrchu/stopwatch/tree/fce083da617e5d807946da1553f215ce4678703e
 [s150]: https://github.com/verrchu/stopwatch/tree/9a5dd6baa8bf88630daf74d31bc904e95a31a299
 [s151]: https://github.com/verrchu/stopwatch/tree/e1775f76f3d7a2dff8e304e2902ea949b7775015
+[s170]: https://github.com/verrchu/stopwatch/tree/78d59dc758e486ddccce375eca673fab5dbf1e49
 [s121]: https://github.com/verrchu/stopwatch/tree/3647d8dc308633e631149cbdc5373d6ea419108c
 [s122]: https://github.com/verrchu/stopwatch/tree/a698fadcc4fc2caed42016ba5b6ffcc9b54af4f4
 [s108]: https://github.com/verrchu/stopwatch/tree/fc95a9b501b040fb7ee7b3760f4c9adb18fdb839
@@ -1498,6 +1528,7 @@ button to start, stop and resume. There was no app to run yet.
 [i142]: https://github.com/verrchu/stopwatch/issues/142
 [i150]: https://github.com/verrchu/stopwatch/issues/150
 [i151]: https://github.com/verrchu/stopwatch/issues/151
+[i170]: https://github.com/verrchu/stopwatch/issues/170
 [i121]: https://github.com/verrchu/stopwatch/issues/121
 [i122]: https://github.com/verrchu/stopwatch/issues/122
 [i108]: https://github.com/verrchu/stopwatch/issues/108
