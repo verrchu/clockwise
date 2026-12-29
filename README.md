@@ -18,38 +18,17 @@ one-click pauses, turn off **Offer breaks on pause** in [Settings](#settings).
 
 ## Installation
 
-Use an **Apple silicon Mac (M-series) running macOS 26 or later**. Both methods install
-the app at `~/Applications/Clockwise.app`. It includes [GRDB](https://github.com/groue/GRDB.swift),
-uses the SQLite library built into macOS and works offline.
+Use an **Apple silicon Mac (M-series) running macOS 26 or later**. We recommend
+[building from source](#build-from-source) for a normal first launch. macOS may block the
+[Homebrew download](#homebrew).
+
+Both methods install the app at `~/Applications/Clockwise.app`. It includes
+[GRDB](https://github.com/groue/GRDB.swift), uses the SQLite library built into macOS
+and works offline.
 
 **Switching installers?** Quit the app first. Move your own manual copy to a safe folder
 before switching to Homebrew. Uninstall the cask before switching to a source build.
 Leave unrelated apps in place. [Saved tasks](#saved-tasks) live outside the app bundle.
-
-### Homebrew
-
-With [Homebrew](https://brew.sh) installed, get the [prebuilt release][release] from the
-maintainer’s [personal tap][tap].
-
-```sh
-brew install --cask --appdir="$HOME/Applications" verrchu/tap/clockwise
-```
-
-**First launch.** The download has an ad hoc signature. Apple hasn’t notarized it.
-Even after a successful install, [Gatekeeper may block it][gatekeeper]. If this happens,
-uninstall the cask with `brew uninstall --cask verrchu/tap/clockwise` and
-[build from source](#build-from-source). Keep your Mac’s security settings in place.
-
-To update, quit the app and run both commands.
-
-```sh
-brew update
-brew upgrade --cask --appdir="$HOME/Applications" verrchu/tap/clockwise
-```
-
-[release]: https://github.com/verrchu/clockwise/releases/latest
-[tap]: https://github.com/verrchu/homebrew-tap
-[gatekeeper]: https://support.apple.com/en-us/102445
 
 ### Build from source
 
@@ -65,6 +44,33 @@ The first build needs internet access to fetch Swift packages. The installer cre
 Applications folder if needed, requires no administrator access and never opens or quits
 the app. To update, quit the app, get the new source and run `./install.sh` again.
 If the build reports a conflict in `dist`, move your own previous build aside and retry.
+
+### Homebrew
+
+**First launch may be blocked.** Homebrew installed v0.1.0 in our test, but macOS rejected
+the app during a [Gatekeeper][gatekeeper] check (`spctl`). The download has an ad hoc
+signature and Apple hasn’t notarized it.
+
+With [Homebrew](https://brew.sh) installed, get the [prebuilt release][release] from the
+maintainer’s [personal tap][tap].
+
+```sh
+brew install --cask --appdir="$HOME/Applications" verrchu/tap/clockwise
+```
+
+If macOS blocks launch, keep your security settings in place. Run
+`brew uninstall --cask verrchu/tap/clockwise` and [build from source](#build-from-source).
+
+To update, quit the app and run both commands.
+
+```sh
+brew update
+brew upgrade --cask --appdir="$HOME/Applications" verrchu/tap/clockwise
+```
+
+[release]: https://github.com/verrchu/clockwise/releases/latest
+[tap]: https://github.com/verrchu/homebrew-tap
+[gatekeeper]: https://support.apple.com/en-us/102445
 
 ### Run the timer
 

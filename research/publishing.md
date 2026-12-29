@@ -4,7 +4,8 @@
 
 **Update, 29 December 2026.** [Install from Homebrew or source](../README.md#installation).
 The maintainer’s [personal tap][tap] distributes the [same ZIP as GitHub Releases][release].
-The project has deferred notarization, so Gatekeeper can block the downloaded app. The cost
+Homebrew installed v0.1.0, but the macOS security assessment (`spctl`) rejected the app.
+[Build from source](../README.md#build-from-source) for a normal first launch. The cost
 comparison below describes the original proposal for a notarized download.
 
 **Start with tagged source releases and a small project page.** This costs $0 and requires
