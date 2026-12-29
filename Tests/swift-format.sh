@@ -5,7 +5,7 @@ cd "$(dirname "$0")/.."
 # Discard even a parent hook's index, repository settings and commit identities.
 for name in "${!GIT_@}"; do unset "$name"; done
 export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null
-tmp=$(mktemp -d "${TMPDIR:-/tmp}/Stopwatch format.XXXXXXXX")
+tmp=$(mktemp -d "${TMPDIR:-/tmp}/Clockwise format.XXXXXXXX")
 trap 'rm -rf "$tmp"' EXIT
 repo="$tmp/main"
 git init -q --template= -b main "$repo"

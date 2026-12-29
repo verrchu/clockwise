@@ -6,7 +6,7 @@
 [the comparison](macos-timer-comparison.md). Each study link below leads to the findings,
 including a correction about naming timers in mTimer Lite.
 
-How could Stopwatch switch tasks as easily as it starts a timer, while keeping Session and
+How could Clockwise switch tasks as easily as it starts a timer, while keeping Session and
 Total visible and billing out of the way?
 
 **Suggested first three** — Don’t Forget for the floating task name, Timetracker for switching

@@ -1,14 +1,14 @@
-# Can Stopwatch save work sessions in Apple Calendar?
+# Can Clockwise save work sessions in Apple Calendar?
 
 27 December 2026 · [Research #124](https://github.com/verrchu/clockwise/issues/124)
 
-**Yes.** Stopwatch could add a finished session as an event. Direct saves need your approval
-in macOS. Stopwatch needs no login or credentials. Calendar handles any
+**Yes.** Clockwise could add a finished session as an event. Direct saves need your approval
+in macOS. Clockwise needs no login or credentials. Calendar handles any
 [accounts you already use][accounts]. An **On My Mac** calendar works without an account.
 
 **Keep [SQLite](../docs/database.md) as the only record.** It works offline and needs no
 Calendar permission. With Calendar as the database, revoking access would hide the history
-from Stopwatch. Deleting an event could change your totals.
+from Clockwise. Deleting an event could change your totals.
 The [local-only commitment](../README.md#product-commitments) also rules out automatic saves
 to a destination that might sync.
 
@@ -17,13 +17,13 @@ to a destination that might sync.
 - **Export a copy.** Save an iCalendar (`.ics`) file offline, then choose [File → Import][import]
   in Calendar and pick a destination. Writing the file needs no Calendar permission. The file
   and imported events are independent copies.
-- **Add events directly.** With [write-only access][store], Stopwatch could save an event
+- **Add events directly.** With [write-only access][store], Clockwise could save an event
   to your [default calendar][default]. EventKit shows the app a single virtual calendar.
-  Stopwatch can’t verify where the event will go, list real calendars or read back even its
+  Clockwise can’t verify where the event will go, list real calendars or read back even its
   own events. The [EventKitUI editor and chooser][wwdc] used in iOS and Mac Catalyst examples
   are unavailable to this native Mac app.
-- **Choose a calendar in Stopwatch or manage copies.** Both require [full access][store].
-  Stopwatch could list writable calendars with a [local source][local] and find, edit or
+- **Choose a calendar in Clockwise or manage copies.** Both require [full access][store].
+  Clockwise could list writable calendars with a [local source][local] and find, edit or
   delete saved events. This permission allows reading events across all your calendars.
   EventKit offers no read-only permission.
 
@@ -37,10 +37,10 @@ Even an **On My Mac** calendar can be published. A file in a synced folder can l
    session, export one event titled **Work**. Omit the task name and break. Use the saved
    UTC times so changing time zones only changes how the event displays. Base totals on
    [measured elapsed seconds](../docs/database.md#how-a-session-is-saved).
-2. Suppose the end should be 09:20. A future correction in Stopwatch would leave a manual
+2. Suppose the end should be 09:20. A future correction in Clockwise would leave a manual
    import or write-only copy untouched. Edit or delete it in Calendar. With full access,
-   Stopwatch could look up the event and confirm any conflicting changes before updating it.
-3. If Stopwatch crashes after Calendar saves the event, retrying could add it twice. Record
+   Clockwise could look up the event and confirm any conflicting changes before updating it.
+3. If Clockwise crashes after Calendar saves the event, retrying could add it twice. Record
    the attempt locally by session ID before saving. With full access, check any saved
    [event identifier][id]. Moving an event can change its ID. When unsure, ask the person
    to check Calendar before adding another copy. For files, reuse a stable [iCalendar UID][uid]

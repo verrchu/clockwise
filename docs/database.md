@@ -35,16 +35,17 @@ erDiagram
 `application_id` identifies the app (`0x53545743`). GRDB’s [DatabaseMigrator][migrator] records
 each applied migration in `grdb_migrations`. The first identifier is `v001`.
 
-The first GRDB launch starts empty. If you have data from [the earlier release][earlier],
-`stopwatch.sqlite` stays in the same folder, separate from the new database. Its migration
-history used `PRAGMA user_version`. The app leaves that file alone.
+The current bundle identifier is `com.github.verrchu.clockwise`. Its first launch creates
+a fresh database in its own [Application Support folder](../README.md#saved-tasks). The
+app leaves databases from earlier app identities alone. See the [app history][earlier]
+for the earlier transition to GRDB.
 
 [migrator]: https://github.com/groue/GRDB.swift/blob/v7.12.1/GRDB/Migration/DatabaseMigrator.swift
-[earlier]: ../CHANGELOG.md#saved-tasks-and-sessions
+[earlier]: ../CHANGELOG.md#local-storage-with-grdb
 
 ## How a session is saved
 
-The [initial schema](../Sources/Stopwatch/Migrations/v001.sql) uses strict tables. SQLite assigns
+The [initial schema](../Sources/Clockwise/Migrations/v001.sql) uses strict tables. SQLite assigns
 IDs on insert. The task list follows `creation_order`. The app checks names for duplicates
 without regard to case, including non-ASCII names. Each task’s total sums `elapsed_seconds`
 from its work rows. The last work row by ID supplies the task and Session on launch.
@@ -65,9 +66,9 @@ The next Play inserts a fresh row. Reopening again leaves the closed row unchang
 
 ## Background saves
 
-[TimerSession](../Sources/Stopwatch/TimerSession.swift) captures each action on the main actor.
+[TimerSession](../Sources/Clockwise/TimerSession.swift) captures each action on the main actor.
 The timer, task list and every display share one live reading. Storage completions never replace
-it. A single consumer sends changes to [SessionStore](../Sources/Stopwatch/SessionStore.swift)
+it. A single consumer sends changes to [SessionStore](../Sources/Clockwise/SessionStore.swift)
 in order and awaits each transaction on GRDB’s `DatabaseQueue`. Cancelling a display tick
 when switching tasks leaves the writer running.
 
@@ -86,15 +87,15 @@ finish and release the database.
 A failed save pauses the queue. **Retry** repeats the same event with both original times.
 **Quit Without Saving** discards that event and all later changes. See the
 [concurrency study](../research/grdb-concurrency.md) and
-[delayed-write tests](../Tests/StopwatchTests/AsyncStorageTests.swift).
+[delayed-write tests](../Tests/ClockwiseTests/AsyncStorageTests.swift).
 
 ## Reading work for the calendar
 
-The [history source](../Sources/Stopwatch/CalendarHistorySource.swift) reads the visible day
+The [history source](../Sources/Clockwise/CalendarHistorySource.swift) reads the visible day
 or week. Month and Year also load one neighboring page on each side for scrolling. It uses
 the existing GRDB queue and reads only work rows that overlap the requested dates. The range
 includes its start and excludes its end. Two sessions can meet at a boundary without overlapping.
-The [local day index](../Sources/Stopwatch/CalendarHistory.swift) keeps each row’s original ID
+The [local day index](../Sources/Clockwise/CalendarHistory.swift) keeps each row’s original ID
 and timestamps. A session crossing midnight contributes to each day it touches. Splitting the
 measured duration at the same rounded boundary on both sides preserves the recorded total.
 If the wall clock moves back past the start, the measured duration determines placement.
@@ -110,10 +111,10 @@ SQLite diagnostics or task data.
 
 ## Add a migration
 
-1. Add the next numbered UTF-8 SQL file under [Migrations](../Sources/Stopwatch/Migrations/),
+1. Add the next numbered UTF-8 SQL file under [Migrations](../Sources/Clockwise/Migrations/),
    such as `v002.sql`. Keep released migrations and their identifiers unchanged. GRDB manages
    each script’s transaction and migration record.
-2. Register it after the last step in [`Migrations.migrator`](../Sources/Stopwatch/SessionStore.swift).
+2. Register it after the last step in [`Migrations.migrator`](../Sources/Clockwise/SessionStore.swift).
    Swift Package Manager [embeds](../Package.swift) the SQL in the app. For example, adding
    `v002.sql` needs the following registration.
 
@@ -123,7 +124,7 @@ SQLite diagnostics or task data.
    }
    ```
 
-3. Update the diagram, queries and [schema tests](../Tests/StopwatchTests/StorageTests.swift).
+3. Update the diagram, queries and [schema tests](../Tests/ClockwiseTests/StorageTests.swift).
    Verify fresh creation, an upgrade preserving saved sessions, a second launch and rollback
    on failure with `swift test`. Use disposable data to check the packaged app away from the
    source tree.

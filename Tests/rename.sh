@@ -5,8 +5,10 @@ cd "$(dirname "$0")/.."
 tmp=$(mktemp -d "${TMPDIR:-/tmp}/App rename.XXXXXXXX")
 trap 'rm -rf "$tmp"' EXIT
 project="$tmp/Example source"
-mkdir -p "$project/docs"
-cp -R scripts Info.plist README.md CHANGELOG.md run.sh build.sh "$project"
+mkdir -p "$project/docs" "$project/Tests"
+cp -R scripts Info.plist README.md CHANGELOG.md run.sh build.sh Package.swift Resources \
+    Sources "$project"
+cp -R Tests/ClockwiseTests "$project/Tests"
 cp docs/database.md "$project/docs/"
 cd "$project"
 tool=./scripts/app-name.swift
@@ -26,6 +28,8 @@ must_fail() {
 "$tool" check "$original"
 "$tool" preview "$sample" >"$tmp/preview"
 grep -Fq "$sample.app" "$tmp/preview"
+grep -Fq 'Sources/Clockwise, Tests/ClockwiseTests' "$tmp/preview"
+grep -Fq 'com.github.verrchu.clockwise' "$tmp/preview"
 for name in '' ' ' ' Another' 'Another ' 'A  B' '../Other' 'A:B' 'A.app' '-option' 'A&B'; do
     must_fail "$tool" apply "$name"
 done
@@ -49,10 +53,17 @@ must_fail "$tool" apply "$sample"
 test -L docs/database.md
 mv docs/database.md "$tmp/link"
 cp "$tmp/before/docs/database.md" docs/
-for key in CFBundleName CFBundleIdentifier CFBundleExecutable; do
+for key in CFBundleName CFBundleIdentifier CFBundleExecutable CFBundleIconFile CFBundlePackageType; do
     plutil -replace "$key" -string "Invalid-$original" Info.plist
     must_fail "$tool" check
     cp "$tmp/before/Info.plist" .
+done
+for path in Package.swift Resources/Clockwise.icns Sources/Clockwise/ClockwiseApp.swift \
+    Sources/Clockwise/SessionStore.swift Tests/ClockwiseTests/AppWindowTests.swift; do
+    mv "$path" "$tmp/missing"
+    must_fail "$tool" apply "$sample"
+    cmp Info.plist "$tmp/before/Info.plist"
+    mv "$tmp/missing" "$path"
 done
 chmod u-w docs/database.md
 must_fail "$tool" apply "$sample"
@@ -68,7 +79,7 @@ for name in "$sample" Time App "$original"; do
     grep -Fq "# $name for macOS" README.md
     grep -Fq "dist/$name.app" README.md
     grep -Fq "Unrelated changes stay here. Time and App are ordinary words." README.md
-    grep -Fq '../Sources/Stopwatch/' docs/database.md
+    grep -Fq '../Sources/Clockwise/' docs/database.md
     tail -n +2 CHANGELOG.md > "$tmp/history"
     tail -n +2 "$tmp/before/CHANGELOG.md" | cmp "$tmp/history" -
 done

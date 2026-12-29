@@ -99,7 +99,7 @@ SHA. Respect branch protection and any required approvals.
 
 ## Manual PR checks
 
-**Hosted checks are paused for every PR.** Do not dispatch or rerun **Stopwatch PR checks**
+**Hosted checks are paused for every PR.** Do not dispatch or rerun **Clockwise PR checks**
 until the owner resumes hosted checks. Waiting for a suitable GitHub macOS runner can take
 longer than testing locally. [Issue #184](https://github.com/verrchu/clockwise/issues/184)
 tracks alternative runners.
@@ -164,7 +164,7 @@ gh pr view --json headRefOid
 ```
 
 Check that **PR checks** ran via `workflow_dispatch` and that `headSha` matches both
-`headRefOid` and the SHA under review. The **Stopwatch PR checks** commit status links to
+`headRefOid` and the SHA under review. The **Clockwise PR checks** commit status links to
 that run. A passing run shows `success` in Actions and `SUCCESS` on the PR.
 
 Inspect failures with `gh run view "$run" --log-failed`. Share the cause and any remaining
@@ -198,15 +198,15 @@ mkdir -p .build/visual-diffs
 swift test --filter VisualSnapshotTests --attachments-path .build/visual-diffs
 ```
 
-The [tests](Tests/StopwatchTests/VisualSnapshotTests.swift) render production views offscreen
+The [tests](Tests/ClockwiseTests/VisualSnapshotTests.swift) render production views offscreen
 using sample data, fixed readings, dark appearance and a 1× scale. Check the
-[reference images](Tests/StopwatchTests/__Snapshots__/VisualSnapshotTests) for the running
+[reference images](Tests/ClockwiseTests/__Snapshots__/VisualSnapshotTests) for the running
 timer with a long title, a half-finished break, the task menu and overlapping calendar sessions.
 
 The widget and menu render on black so the same references work with Reduce Transparency on
 or off. The calendar renders on dark gray. All four comparisons require an exact pixel match.
-The [widget](Tests/StopwatchTests/TimerViewTests.swift) and
-[menu](Tests/StopwatchTests/TimerMenuTests.swift) tests check how accessibility settings
+The [widget](Tests/ClockwiseTests/TimerViewTests.swift) and
+[menu](Tests/ClockwiseTests/TimerMenuTests.swift) tests check how accessibility settings
 affect opacity. Keep checking live windows for glass over a desktop, animations, focus and
 interactions.
 
@@ -223,7 +223,7 @@ Testing bundle at 1× for this process only. It leaves system display settings u
   export DYLD_FRAMEWORK_PATH="$DEVELOPER_DIR/Platforms/MacOSX.platform/Developer/Library/Frameworks"
   export DYLD_LIBRARY_PATH="$DEVELOPER_DIR/Platforms/MacOSX.platform/Developer/usr/lib"
   runner="$DEVELOPER_DIR/Toolchains/XcodeDefault.xctoolchain/usr/libexec/swift/pm"
-  binary="$PWD/.build/debug/StopwatchTests.xctest/Contents/MacOS/StopwatchTests"
+  binary="$PWD/.build/debug/ClockwiseTests.xctest/Contents/MacOS/ClockwiseTests"
   "$runner/swiftpm-testing-helper" --test-bundle-path "$binary" -AppleMagnifiedMode YES \
     "$binary" --testing-library swift-testing
 )
@@ -233,7 +233,7 @@ After an intentional change, record only the affected sample. Use the first argu
 `snapshot` as its name. For example, to update the break image, run
 
 ```sh
-STOPWATCH_RECORD_SNAPSHOT=widget-break swift test --filter VisualSnapshotTests.widgetBreak
+CLOCKWISE_RECORD_SNAPSHOT=widget-break swift test --filter VisualSnapshotTests.widgetBreak
 swift test --filter VisualSnapshotTests
 ```
 
@@ -259,8 +259,11 @@ For every app name change, follow the [rename checklist](docs/renaming.md). Use
 [`scripts/app-name.swift`](scripts/app-name.swift) to preview, apply and verify the rename.
 Run `./Tests/rename.sh` and `./Tests/install.sh` alongside the Swift suite. Keep new name
 references in sync with the script and tests when changing documentation or packaging.
-Preserve existing users’ data and earlier app history. Track any changes to external
-names such as the repository or a Homebrew cask separately.
+Record the scope explicitly. A display name, project name and macOS identity can change
+independently. Review the tool’s list of source paths and identities and search the full
+checkout for leftovers. Preserve data by default. A new storage domain needs an explicit
+migration or fresh-start decision. Leave earlier data and dated app history intact. Track
+external changes such as a repository or Homebrew cask rename separately.
 
 ## App history
 

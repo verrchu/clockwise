@@ -1,18 +1,23 @@
-# Publishing Stopwatch on macOS
+# Publishing Clockwise on macOS
 
 **27 December 2026 · [Research #131][issue] for [publishing #130][parent].**
-Today, [install from source](../README.md#run-the-timer). The other routes are proposals.
+
+**Update, 29 December 2026.** [Install from source](../README.md#run-the-timer). The
+maintainer’s [personal Homebrew tap][tap] can host multiple casks. The proposed Clockwise
+cask needs a published download first. The project has deferred notarization, so Gatekeeper
+can block the [locally signed ZIP](../docs/packaging.md). The cost comparison below
+describes the original proposal for a notarized download.
 
 **Start with tagged source releases and a small project page.** This costs $0 and requires
 no Apple developer enrollment. If a ready-to-open app is worth **US$99 a year**, add a
-Download button and a Homebrew cask in a project-owned repository (a *tap*). Both can use
+Download button and a Homebrew cask in a separate repository (a *tap*). Both can use
 **one notarized ZIP**. GitHub Releases can host it without making people navigate GitHub.
 
 ## What each route costs
 
 These annual budgets assume an existing M-series Mac and free hosting. GitHub Releases
 and a public Homebrew tap are free. **One Apple membership covers all the $99 rows.**
-Those routes assume a binary that opens under default macOS security settings. Stopwatch
+Those routes assume a binary that opens under default macOS security settings. Clockwise
 itself is free to every user.
 
 | Route | Publisher cost | What the user does |
@@ -40,7 +45,7 @@ itself is free to every user.
 - Budget for renewal to notarize updates and keep a Store listing available. If membership
   lapses, [existing Developer ID builds][existing] can still run. The same membership allows
   [free App Store distribution][free] without a paid-app agreement or sales commission.
-  Users need no Apple or GitHub login for a public direct download. Stopwatch itself stays
+  Users need no Apple or GitHub login for a public direct download. Clockwise itself stays
   offline, free of accounts and free of telemetry.
 
 ## Start without an Apple developer account
@@ -48,8 +53,8 @@ itself is free to every user.
 **Source.** Link from the project page to a reviewed tag. Use [Command Line Tools][clt]
 or Xcode with Swift 6.2+ and the macOS 26+ SDK. Apple may request sign-in to download
 tools from its developer site. On macOS 26+, check out the tag, inspect it and run
-`./install.sh`. The first build fetches [GRDB](../Package.resolved). Quit Stopwatch,
-check out the next tag and rerun the installer to update `~/Applications/Stopwatch.app`.
+`./install.sh`. The first build fetches [GRDB](../Package.resolved). Quit Clockwise,
+check out the next tag and rerun the installer to update `~/Applications/Clockwise.app`.
 
 **Homebrew from source.** A [tap][taps] could build pinned sources with Swift, keep
 the bundle in the formula's [installation directory][formula] and supply a launcher.
@@ -86,14 +91,14 @@ upgrade with sample data and default security settings. Verify existing tasks an
 Fix a faulty release with a new version, update the page and cask, and avoid downgrading
 an existing database.
 
-**Homebrew.** A project tap can live in another free public GitHub repository. Maintain the
+**Homebrew.** A personal tap can live in another free public GitHub repository. Maintain the
 [cask][cookbook] with a version, download URL, checksum, arm64 and minimum macOS requirements.
-If the project creates a tap called `homebrew-stopwatch`, these commands could install and
-update the app. They do not work today.
+Once the project publishes a cask in `verrchu/homebrew-tap`, these commands could install
+and update the app. They do not work today.
 
 ```sh
-brew install --cask --appdir="$HOME/Applications" verrchu/stopwatch/stopwatch
-brew upgrade --cask verrchu/stopwatch/stopwatch
+brew install --cask --appdir="$HOME/Applications" verrchu/tap/clockwise
+brew upgrade --cask verrchu/tap/clockwise
 ```
 
 The [full name][trust] grants trust to that recipe. The [destination][install] matches
@@ -108,7 +113,7 @@ A recipe and checksum alone cannot make an unnotarized app open normally.
 - **Official catalog.** Apply later if demand warrants it. [Casks][criteria] must pass
   Gatekeeper, work on the latest macOS and offer a verifiable upstream build. Under the
   [current policy][policy], projects younger than 30 days are normally ineligible.
-  Stopwatch's repository was created on 23 December. Self-submissions normally need
+  Clockwise's repository was created on 23 December. Self-submissions normally need
   **90 forks, 90 watchers or 225 stars**. Exceptions exist. Homebrew requires a human to
   [review and disclose AI assistance][ai] before submission.
 
@@ -127,7 +132,7 @@ requires a sandboxed build, a privacy policy and Store-only updates. Leave Spark
 Submit through App Store Connect with Store signing. The [submission process][storecheck]
 already includes the security checks, so it needs no separate notarization.
 
-The [database](../Sources/Stopwatch/SessionStore.swift) lives in Application Support.
+The [database](../Sources/Clockwise/SessionStore.swift) lives in Application Support.
 Sandboxing changes that location. Plan and test [migration into the container][migration]
 and the reverse move before promising channel switching. Verify existing tasks and totals,
 offline startup, the menu and the floating panels across Spaces. Keep the local build
@@ -136,6 +141,7 @@ available regardless of how the app is distributed.
 **Next decision.** Are local builds sufficient for now, or is a Finder-ready download
 worth the annual membership and public signing identity? The Store can wait either way.
 
+[tap]: https://github.com/verrchu/homebrew-tap
 [issue]: https://github.com/verrchu/clockwise/issues/131
 [parent]: https://github.com/verrchu/clockwise/issues/130
 [ci]: https://github.com/verrchu/clockwise/issues/132

@@ -6,7 +6,7 @@ permissions: {}
 concurrency: pr-checks-${{ github.sha }}
 
 env:
-  STATUS_CONTEXT: Stopwatch PR checks
+  STATUS_CONTEXT: Clockwise PR checks
   RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
 
 jobs:

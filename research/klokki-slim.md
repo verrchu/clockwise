@@ -3,7 +3,7 @@
 **24 December 2026 · [Issue #58][issue] · Klokki Slim 1.3.8 (build 50)**
 
 Klokki Slim separates two decisions. **Play or Pause** controls the current task. **Recent**
-puts other tasks within reach when work changes. Stopwatch could borrow this separation while
+puts other tasks within reach when work changes. Clockwise could borrow this separation while
 keeping Play available to anyone who never names a task.
 
 ## What we could see
@@ -31,7 +31,7 @@ session paired with today’s time on this task or across all tasks. They also m
 seconds. We did not verify defaults. The [1.3.1 release notes][store] also list a task’s total.
 
 Two small readings can be hard to distinguish. [Apple][status] warns that a crowded menu bar
-can hide a status item. Stopwatch keeps two large readings in its [floating timer][watch].
+can hide a status item. Clockwise keeps two large readings in its [floating timer][watch].
 At the time of this study Total counted all work since launch, which could span midnight
 or start halfway through a day. The [current app](../README.md#start-or-switch-tasks) counts
 each task separately.
@@ -60,7 +60,7 @@ in-app purchases. The [running example][running] shows a top-level task without 
 [Full Klokki][maker] adds rule-based automatic tracking. Both current versions remain available
 without further support or updates.
 
-## Ideas to test in Stopwatch
+## Ideas to test in Clockwise
 
 > **25 December 2026 · Design decision.** The [selected design](task-switching.md) supersedes
 > the combined Total proposed below. Each task keeps only its own total. Switching resets

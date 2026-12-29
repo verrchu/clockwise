@@ -5,11 +5,11 @@
     <key>CFBundleDisplayName</key>
     <string>Clockwise</string>
     <key>CFBundleExecutable</key>
-    <string>Stopwatch</string>
+    <string>Clockwise</string>
     <key>CFBundleIconFile</key>
-    <string>Stopwatch.icns</string>
+    <string>Clockwise.icns</string>
     <key>CFBundleIdentifier</key>
-    <string>com.github.verrchu.stopwatch</string>
+    <string>com.github.verrchu.clockwise</string>
     <key>CFBundleName</key>
     <string>Clockwise</string>
     <key>CFBundlePackageType</key>

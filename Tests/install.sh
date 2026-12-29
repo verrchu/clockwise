@@ -2,14 +2,14 @@
 set -eu
 cd "$(dirname "$0")/.."
 
-tmp=$(mktemp -d "${TMPDIR:-/tmp}/Stopwatch test.XXXXXXXX")
+tmp=$(mktemp -d "${TMPDIR:-/tmp}/Clockwise test.XXXXXXXX")
 test_home="$tmp/Test Home"
-project="$tmp/Stopwatch source"
+project="$tmp/Clockwise source"
 apps="$test_home/Applications"
 name=$(./scripts/app-name.swift name)
 app="$apps/$name.app"
 build="$project/dist/$name.app"
-icon=Resources/Stopwatch.icns
+icon=Resources/Clockwise.icns
 pid=''
 
 cleanup() {
@@ -24,7 +24,7 @@ expect_failure() {
         printf 'Unexpected success during %s\n' "$1" >&2
         exit 1
     fi
-    test -z "$(find "$apps" -name '.Stopwatch.*' -print)"
+    test -z "$(find "$apps" -name '.Clockwise.*' -print)"
 }
 
 mkdir "$test_home" "$project" "$project/docs"
@@ -40,7 +40,10 @@ cd "$tmp"
 codesign --verify --strict "$app"
 diff -r "$build" "$app"
 cmp "$project/Info.plist" "$app/Contents/Info.plist"
-test "$(plutil -extract CFBundleIconFile raw "$app/Contents/Info.plist")" = Stopwatch.icns
+test "$(plutil -extract CFBundleIdentifier raw "$app/Contents/Info.plist")" = com.github.verrchu.clockwise
+test "$(plutil -extract CFBundleExecutable raw "$app/Contents/Info.plist")" = Clockwise
+test -x "$app/Contents/MacOS/Clockwise"
+test "$(plutil -extract CFBundleIconFile raw "$app/Contents/Info.plist")" = Clockwise.icns
 if plutil -extract LSUIElement raw "$app/Contents/Info.plist" >/dev/null 2>&1; then
     printf 'The app should use the default Dock policy.\n' >&2
     exit 1
@@ -50,11 +53,50 @@ notice=Resources/GRDB-LICENSE.txt
 cmp "$project/$notice" "$app/Contents/$notice"
 privacy="$app/Contents/Resources/GRDB_GRDB.bundle/Contents/Resources/PrivacyInfo.xcprivacy"
 plutil -lint "$privacy"
-iconutil --convert iconset --output "$tmp/Stopwatch.iconset" "$app/Contents/$icon"
+iconutil --convert iconset --output "$tmp/Clockwise.iconset" "$app/Contents/$icon"
 for size in 16 32 128 256 512; do
-    test -s "$tmp/Stopwatch.iconset/icon_${size}x${size}.png"
-    test -s "$tmp/Stopwatch.iconset/icon_${size}x${size}@2x.png"
+    test -s "$tmp/Clockwise.iconset/icon_${size}x${size}.png"
+    test -s "$tmp/Clockwise.iconset/icon_${size}x${size}@2x.png"
 done
+
+# Another identity or executable can share the same display name. Protect both paths.
+for key in CFBundleIdentifier CFBundleExecutable; do
+    plutil -replace "$key" -string example.previous "$app/Contents/Info.plist"
+    expect_failure "older installed $key"
+    grep -q 'Refusing to overwrite' "$tmp/log"
+    test "$(plutil -extract "$key" raw "$app/Contents/Info.plist")" = example.previous
+    cp "$project/Info.plist" "$app/Contents/Info.plist"
+    plutil -replace "$key" -string example.previous "$build/Contents/Info.plist"
+    expect_failure "older build $key"
+    grep -q 'Refusing to overwrite' "$tmp/log"
+    test "$(plutil -extract "$key" raw "$build/Contents/Info.plist")" = example.previous
+    cp "$project/Info.plist" "$build/Contents/Info.plist"
+done
+
+# Preserve nested links to files outside the app.
+touch "$tmp/other"
+ln "$tmp/other" "$app/linked"
+expect_failure 'linked file in installed copy'
+test "$app/linked" -ef "$tmp/other"
+unlink "$app/linked"
+ln -s "$tmp/other" "$build/linked"
+expect_failure 'linked file in build'
+test -L "$build/linked"
+unlink "$build/linked"
+
+# Never replace a mapped development binary either. Run a temporary stand-in only.
+binary="$build/Contents/MacOS/Clockwise"
+mv "$binary" "$tmp/original"
+printf '%s\n' '#include <unistd.h>' 'int main() { sleep(60); }' | clang -x c - -o "$binary"
+"$binary" &
+pid=$!
+expect_failure 'running build'
+grep -q 'is running' "$tmp/log"
+kill -0 "$pid"
+kill "$pid"
+wait "$pid" 2>/dev/null || true
+pid=''
+mv "$tmp/original" "$binary"
 
 # An icon-only difference must invalidate an otherwise up-to-date signed build.
 printf 'old icon' >"$build/Contents/$icon"
@@ -123,12 +165,12 @@ diff -r "$build" "$app"
 codesign --verify --strict "$app"
 
 # Run a harmless stand-in, never the timer.
-binary="$app/Contents/MacOS/Stopwatch"
+binary="$app/Contents/MacOS/Clockwise"
 printf '%s\n' '#include <unistd.h>' 'int main() { sleep(60); }' | clang -x c - -o "$binary"
 "$binary" &
 pid=$!
 expect_failure 'running copy'
-grep -q 'Older versions lose unsaved tasks and readings on quit' "$tmp/log"
+grep -q 'is running' "$tmp/log"
 kill -0 "$pid"
 mv "$app" "$tmp/Other.app"
 ditto "$build" "$app"

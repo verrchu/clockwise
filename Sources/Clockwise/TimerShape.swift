@@ -1,0 +1,123 @@
+import SwiftUI
+
+/// Shared bounds for SwiftUI rendering, AppKit window placement and pointer hit testing.
+enum TimerShape {
+    static let enclosure = RoundedRectangle(cornerRadius: 48, style: .continuous)
+    static let headerHeight: CGFloat = 50
+    static let margin: CGFloat = 7
+    static let cupWidth: CGFloat = 92
+    static let capsule = CGSize(width: 470, height: 82)
+    static let columnWidth: CGFloat = 198
+    static let symbolSize: CGFloat = 41
+    static let choiceSize = CGSize(width: 186, height: 68)
+    static let inset = (TimerView.size.width - symbolSize - 2 * columnWidth) / 2
+    static let playInCapsule = CGRect(
+        x: inset - margin, y: (capsule.height - symbolSize) / 2,
+        width: symbolSize, height: symbolSize
+    )
+
+    static let headerInset: CGFloat = 26
+    static let clockWidth: CGFloat = 87
+    static let headerSpacing: CGFloat = 18
+    private static let headerLeft = margin + headerInset + clockWidth + 1 + 2 * headerSpacing
+    private static let headerRight = TimerView.size.width - margin - headerInset
+    private static let headerCenter = 1 + headerHeight / 2
+    static let titleWidth = headerRight - headerLeft
+
+    /// The title grows above the controls, in the panel's bottom-left coordinates.
+    static func titleFrame(in size: CGSize) -> CGRect {
+        let bottom = margin + capsule.height
+        return CGRect(
+            x: headerLeft + size.width - TimerView.size.width, y: bottom,
+            width: titleWidth, height: size.height - bottom - 1)
+    }
+
+    static let createButton = CGRect(
+        x: headerLeft, y: headerCenter - 18,
+        width: titleWidth, height: 36)
+    static let editorHeight: CGFloat = 34
+    static let editorSpacing: CGFloat = 7
+    private static let cancelButton = CGRect(
+        x: headerRight - editorHeight,
+        y: headerCenter - editorHeight / 2,
+        width: editorHeight, height: editorHeight)
+    private static let startButton = cancelButton.offsetBy(dx: -editorHeight - editorSpacing, dy: 0)
+    static let nameField = CGRect(
+        x: headerLeft, y: startButton.minY,
+        width: startButton.minX - editorSpacing - headerLeft,
+        height: editorHeight)
+
+    /// The keyboard panel sits over the field in AppKit’s bottom-left coordinates.
+    static func nameFieldFrame(in size: CGSize) -> CGRect {
+        CGRect(
+            x: nameField.minX, y: size.height - nameField.maxY,
+            width: nameField.width, height: nameField.height)
+    }
+
+    /// Only the visible controls perform actions. The rest of the glass is for dragging.
+    static func action(
+        at windowPoint: CGPoint, in size: CGSize, for timer: TimerState, editing: Bool
+    ) -> TimerPress.Action? {
+        // The break cup grows to the left of the controls. Their right inset stays fixed.
+        var point = viewPoint(windowPoint, in: size)
+        point.x -= size.width - TimerView.size.width
+        if timer == .ready {
+            if !editing {
+                return contains(point, inCapsule: createButton) ? .edit(.create) : nil
+            }
+            if contains(point, inCapsule: nameField) { return .forward }
+            if contains(point, inCapsule: startButton) { return .edit(.start) }
+            if contains(point, inCapsule: cancelButton) { return .edit(.cancel) }
+            return nil
+        }
+        let symbol = playInCapsule.offsetBy(
+            dx: margin, dy: size.height - margin - capsule.height
+        )
+        let midY = symbol.midY
+        if contains(point, inCapsule: symbol) { return .perform(timer.primaryAction ?? .back) }
+        guard timer.isChoosing else { return nil }
+        if timer.breakMinutes != nil {
+            let local = CGPoint(x: point.x - symbol.maxX, y: point.y - (midY - capsule.height / 2))
+            if contains(local, inCapsule: BreakPickerLayout.cup) { return .perform(.takeBreak) }
+            if BreakPickerLayout.slider.contains(local) {
+                return .perform(.setBreakMinutes(BreakPickerLayout.minutes(at: local.x)))
+            }
+            return nil
+        }
+        let left = CGRect(
+            x: symbol.maxX + (columnWidth - choiceSize.width) / 2,
+            y: midY - choiceSize.height / 2,
+            width: choiceSize.width, height: choiceSize.height
+        )
+        if contains(point, inCapsule: left) { return .perform(.chooseBreak) }
+        if contains(point, inCapsule: left.offsetBy(dx: columnWidth, dy: 0)) {
+            return .perform(.pause)
+        }
+        return nil
+    }
+
+    // Path.contains flattens curves and can miss the outer pixel of a button at 2×.
+    // A horizontal capsule is a circle swept along the segment between its two end centers.
+    static func contains(_ point: CGPoint, inCapsule rect: CGRect) -> Bool {
+        let radius = rect.height / 2
+        let closestX = min(max(point.x, rect.minX + radius), rect.maxX - radius)
+        return hypot(point.x - closestX, point.y - rect.midY) <= radius
+    }
+
+    static func contains(windowPoint point: CGPoint, in size: CGSize) -> Bool {
+        let extra = size.width - TimerView.size.width
+        if extra > 0 && size.height > TimerView.size.height {
+            // The cup stays beside the bottom of the taller panel as it slides.
+            let body = CGRect(x: extra, y: 0, width: TimerView.size.width, height: size.height)
+            let base = CGRect(x: 0, y: 0, width: size.width, height: TimerView.size.height)
+            return enclosure.path(in: body).contains(point)
+                || enclosure.path(in: base).contains(point)
+        }
+        return enclosure.path(in: CGRect(origin: .zero, size: size)).contains(point)
+    }
+
+    private static func viewPoint(_ point: CGPoint, in size: CGSize) -> CGPoint {
+        // AppKit measures y from the bottom.
+        CGPoint(x: point.x, y: size.height - point.y)
+    }
+}

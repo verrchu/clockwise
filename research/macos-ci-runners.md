@@ -129,7 +129,7 @@ VMs per qualifying Apple computer already running macOS. Check the licence for a
 [ami]: https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/macos-ami-overview.html
 [ebs]: https://aws.amazon.com/ebs/pricing/
 [vpc]: https://aws.amazon.com/vpc/pricing/
-[window]: ../Tests/StopwatchTests/CalendarYearDaysTests.swift
+[window]: ../Tests/ClockwiseTests/CalendarYearDaysTests.swift
 [apple]: https://www.apple.com/legal/sla/docs/macOS27.pdf
 [safe]: https://docs.github.com/en/actions/reference/security/secure-use#hardening-for-self-hosted-runners
 [runner]: https://docs.github.com/en/actions/reference/runners/self-hosted-runners

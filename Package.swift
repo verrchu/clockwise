@@ -4,7 +4,7 @@ import PackageDescription
 let grdb = Target.Dependency.product(name: "GRDB", package: "GRDB.swift")
 
 let package = Package(
-    name: "Stopwatch",
+    name: "Clockwise",
     platforms: [.macOS(.v26)],
     dependencies: [
         .package(url: "https://github.com/groue/GRDB.swift.git", from: "7.12.1"),
@@ -12,14 +12,14 @@ let package = Package(
     ],
     targets: [
         .executableTarget(
-            name: "Stopwatch",
+            name: "Clockwise",
             dependencies: [grdb],
             resources: [.embedInCode("Migrations")]
         ),
         .testTarget(
-            name: "StopwatchTests",
+            name: "ClockwiseTests",
             dependencies: [
-                "Stopwatch", grdb,
+                "Clockwise", grdb,
                 .product(name: "SnapshotTesting", package: "swift-snapshot-testing"),
             ],
             exclude: ["__Snapshots__"]

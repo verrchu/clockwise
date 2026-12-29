@@ -1,8 +1,8 @@
-# Asynchronous database access in Stopwatch
+# Asynchronous database access in Clockwise
 
 26 December 2026 · [GRDB migration][adoption] · [Async follow-up][issue]
 
-**Outcome.** The [initial GRDB release][adoption] used synchronous calls. Stopwatch now uses
+**Outcome.** The [initial GRDB release][adoption] used synchronous calls. Clockwise now uses
 async `read` and `write` on a single `DatabaseQueue` and one consumer of timer events. See
 [background saves](../docs/database.md#background-saves) for the implementation.
 
@@ -25,7 +25,7 @@ write that groups multiple changes.
   queue can handle synchronous setup. [DatabaseMigrator.asyncMigrate][migrator] also provides
   a completion handler. Present the initial state only after recovery succeeds.
 
-## What Stopwatch has to order
+## What Clockwise has to order
 
 Imagine a save at second 5 for Writing stalls. At second 8 the user starts Reading and at
 second 11 quits. Writing must finish at 8 seconds and Reading at 3. Timing based on database
@@ -69,7 +69,7 @@ an artificial stall. It does not measure typical disk latency or exercise AppKit
 
 ## App verification
 
-The [Stopwatch tests](../Tests/StopwatchTests/AsyncStorageTests.swift) use a GRDB
+The [Clockwise tests](../Tests/ClockwiseTests/AsyncStorageTests.swift) use a GRDB
 `TransactionObserver` to hold the first session update open in a disposable database.
 While that write was pending, the main actor advanced the live readings, switched tasks
 and handled two Quit requests. A trigger recorded one closing update per interval. Reopening
