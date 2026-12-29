@@ -240,7 +240,7 @@ struct TimerView: View {
         .environment(\.appearsActive, true)
         .disabled(!session.acceptsChanges)
         .contextMenu {
-            Button("Quit Stopwatch") { NSApp.terminate(nil) }
+            Button("Quit \(Bundle.main.appName)") { NSApp.terminate(nil) }
         }
     }
 

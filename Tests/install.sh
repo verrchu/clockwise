@@ -6,8 +6,9 @@ tmp=$(mktemp -d "${TMPDIR:-/tmp}/Stopwatch test.XXXXXXXX")
 test_home="$tmp/Test Home"
 project="$tmp/Stopwatch source"
 apps="$test_home/Applications"
-app="$apps/Stopwatch.app"
-build="$project/dist/Stopwatch.app"
+name=$(./scripts/app-name.swift name)
+app="$apps/$name.app"
+build="$project/dist/$name.app"
 icon=Resources/Stopwatch.icns
 pid=''
 
@@ -26,7 +27,9 @@ expect_failure() {
     test -z "$(find "$apps" -name '.Stopwatch.*' -print)"
 }
 
-mkdir "$test_home" "$project"
+mkdir "$test_home" "$project" "$project/docs"
+cp docs/database.md "$project/docs/"
+cp -R scripts README.md CHANGELOG.md "$project"
 cp -R Package.swift Package.resolved Info.plist Resources Sources Tests build.sh install.sh "$project"
 # Reuse SwiftPM’s normal download cache, then isolate every installer invocation.
 swift package --package-path "$project" --force-resolved-versions resolve
@@ -39,7 +42,7 @@ diff -r "$build" "$app"
 cmp "$project/Info.plist" "$app/Contents/Info.plist"
 test "$(plutil -extract CFBundleIconFile raw "$app/Contents/Info.plist")" = Stopwatch.icns
 if plutil -extract LSUIElement raw "$app/Contents/Info.plist" >/dev/null 2>&1; then
-    printf 'Stopwatch should use the default Dock policy.\n' >&2
+    printf 'The app should use the default Dock policy.\n' >&2
     exit 1
 fi
 cmp "$project/$icon" "$app/Contents/$icon"
@@ -70,6 +73,25 @@ codesign --force --sign - "$build"
 cmp "$project/$notice" "$build/Contents/$notice"
 codesign --verify --strict "$build"
 
+# Exercise the same installer after a source rename, without replacing an earlier copy.
+new_name="Example Timer"
+if [ "$name" = "$new_name" ]; then new_name="Second Timer"; fi
+new_app="$apps/$new_name.app"
+"$project/scripts/app-name.swift" apply "$new_name"
+expect_failure 'older name still installed'
+grep -q 'Found another copy' "$tmp/log"
+test ! -e "$new_app"
+diff -r "$build" "$app"
+mv "$app" "$tmp/Previous.app"
+"$project/install.sh"
+codesign --verify --strict "$new_app"
+test "$(plutil -extract CFBundleDisplayName raw "$new_app/Contents/Info.plist")" = "$new_name"
+test "$(plutil -extract CFBundleName raw "$new_app/Contents/Info.plist")" = "$new_name"
+diff -r "$project/dist/$new_name.app" "$new_app"
+mv "$new_app" "$tmp/New.app"
+mv "$tmp/Previous.app" "$app"
+"$project/scripts/app-name.swift" apply "$name"
+
 # Keep the real signed build and inject failures only in this temporary checkout.
 touch "$app/obsolete"
 mv "$app/Contents/$icon" "$tmp/previous.icns"
@@ -77,10 +99,10 @@ printf '#!/bin/sh\nexit 1\n' >"$project/build.sh"
 expect_failure 'failed build'
 test -f "$app/obsolete"
 printf '#!/bin/sh\nexit 0\n' >"$project/build.sh"
-printf '\n' >>"$build/Contents/Info.plist"
+printf 'tampered' >>"$build/Contents/$notice"
 expect_failure 'invalid signature'
 test -f "$app/obsolete"
-cp "$project/Info.plist" "$build/Contents/Info.plist"
+cp "$project/$notice" "$build/Contents/$notice"
 
 ditto "$build" "$tmp/Other build.app"
 plutil -replace CFBundleIdentifier -string example.other "$build/Contents/Info.plist"
@@ -131,6 +153,6 @@ mkdir "$tmp/Elsewhere"
 ln -s "$tmp/Elsewhere" "$apps"
 expect_failure 'linked Applications folder'
 test -L "$apps"
-test ! -e "$tmp/Elsewhere/Stopwatch.app"
+test ! -e "$tmp/Elsewhere/$name.app"
 
 printf 'Installer checks passed.\n'

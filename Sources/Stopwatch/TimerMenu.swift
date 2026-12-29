@@ -2,7 +2,7 @@ import SwiftUI
 
 @MainActor
 final class TimerMenu: NSObject, NSPopoverDelegate {
-    private let name = "Stopwatch"
+    private let name = Bundle.main.appName
     private let session: TimerSession
     let icon: NSImage
     let popover = NSPopover()
@@ -39,14 +39,14 @@ final class TimerMenu: NSObject, NSPopoverDelegate {
         let app = NSMenu(title: name)
         main.addItem(withTitle: name, action: nil, keyEquivalent: "").submenu = app
         app.addItem(
-            withTitle: "About Stopwatch",
+            withTitle: "About \(name)",
             action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)), keyEquivalent: "")
         app.addItem(.separator())
         app.addItem(withTitle: "Settings…", action: #selector(showSettings), keyEquivalent: ",")
             .target = self
         app.addItem(.separator())
         app.addItem(
-            withTitle: "Hide Stopwatch", action: #selector(NSApplication.hide(_:)),
+            withTitle: "Hide \(name)", action: #selector(NSApplication.hide(_:)),
             keyEquivalent: "h")
         app.addItem(
             withTitle: "Hide Others",
@@ -58,7 +58,7 @@ final class TimerMenu: NSObject, NSPopoverDelegate {
             action: #selector(NSApplication.unhideAllApplications(_:)), keyEquivalent: "")
         app.addItem(.separator())
         app.addItem(
-            withTitle: "Quit Stopwatch", action: #selector(NSApplication.terminate(_:)),
+            withTitle: "Quit \(name)", action: #selector(NSApplication.terminate(_:)),
             keyEquivalent: "q")
 
         let file = NSMenu(title: "File")

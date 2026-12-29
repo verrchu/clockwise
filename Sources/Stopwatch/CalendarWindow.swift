@@ -20,7 +20,7 @@ final class CalendarWindow: NSWindow {
             backing: .buffered, defer: false)
         isReleasedWhenClosed = false
         isRestorable = false
-        title = "Stopwatch — Calendar"
+        title = "\(Bundle.main.appName) — Calendar"
         titleVisibility = .hidden
         titlebarAppearsTransparent = true
         titlebarSeparatorStyle = .none

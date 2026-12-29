@@ -10,7 +10,7 @@ import Testing
     let item = TimerMenu(session: session)
     let icon = item.icon
     #expect(icon.isTemplate)
-    #expect(icon.accessibilityDescription == "Stopwatch")
+    #expect(icon.accessibilityDescription == Bundle.main.appName)
     #expect(item.popover.behavior == .transient)
     #expect(item.popover.appearance?.name == .darkAqua)
     #expect(item.popover.hasFullSizeContent)

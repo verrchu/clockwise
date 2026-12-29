@@ -21,16 +21,18 @@ is_stopwatch() {
 [ -n "${HOME:-}" ] && [ "${HOME#/}" != "$HOME" ] && [ -d "$HOME" ] && [ ! "$HOME" -ef / ] ||
     fail "Set HOME to your home folder."
 
+name=$(./scripts/app-name.swift name)
 ./build.sh
 [ ! -L "$HOME/Applications" ] || fail "Your Applications folder is a symbolic link."
 mkdir -p "$HOME/Applications"
 apps=$(realpath "$HOME/Applications")
-target="$apps/Stopwatch.app"
+target="$apps/$name.app"
 stage=$(mktemp -d "$apps/.Stopwatch.XXXXXXXX")
 trap 'rm -rf "$stage"' EXIT
-app="$stage/Stopwatch.app"
-ditto dist/Stopwatch.app "$app"
-is_stopwatch "$app" || fail "The build is not a Stopwatch app."
+app="$stage/$name.app"
+ditto "dist/$name.app" "$app"
+is_stopwatch "$app" && cmp -s Info.plist "$app/Contents/Info.plist" ||
+    fail "The build does not match the $name app."
 codesign --verify --strict "$app"
 
 previous=''
@@ -39,13 +41,23 @@ if [ -L "$target" ] || [ -e "$target" ]; then
     is_stopwatch "$target" || fail "Refusing to overwrite an unrelated item or link at $target."
     # Match the mapped executable, even when another copy has the same process name.
     if report=$(/usr/sbin/lsof -a -d txt -- "$target/Contents/MacOS/Stopwatch" 2>&1); then
-        fail "Stopwatch is running. Older versions lose unsaved tasks and readings on quit.
-When ready, choose Quit in the Stopwatch menu and run ./install.sh again."
+        fail "$name is running. Older versions lose unsaved tasks and readings on quit.
+When ready, choose Quit in the $name menu and run ./install.sh again."
     else
         # No matches is exit 1 with no output. Stop on any diagnostic.
-        [ "$?" -eq 1 ] && [ -z "$report" ] || fail "Could not check whether Stopwatch is running."
+        [ "$?" -eq 1 ] && [ -z "$report" ] || fail "Could not check whether $name is running."
     fi
 fi
+
+# Catch previous product names by identity, including copies renamed in Finder.
+for other in "$apps"/*.[Aa][Pp][Pp]; do
+    [ "$other" != "$target" ] && [ -f "$other/Contents/Info.plist" ] || continue
+    id=$(plutil -extract CFBundleIdentifier raw "$other/Contents/Info.plist" 2>/dev/null || true)
+    if [ "$id" = com.github.verrchu.stopwatch ]; then
+        fail "Found another copy at $other. Quit it and move it out of your Applications folder,
+then run ./install.sh again. Your saved tasks stay in Application Support."
+    fi
+done
 
 # Swap whole bundles atomically. The old copy goes into the temporary folder for cleanup.
 swift - "$app" "$target" "$previous" <<'SWIFT'
@@ -64,7 +76,7 @@ if !previous.isEmpty {
     flags = RENAME_SWAP
 }
 guard renamex_np(source, target, UInt32(flags | RENAME_NOFOLLOW_ANY)) == 0 else {
-    perror("Could not install Stopwatch")
+    perror("Could not install the app")
     exit(1)
 }
 SWIFT
