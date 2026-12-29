@@ -388,6 +388,9 @@ for this Mac. Double-click it in Finder or use `./run.sh` to build and open it. 
 again leaves an open timer intact. Quit first to try a changed build. Neither development script
 updates your installed copy.
 
+To prepare a versioned Apple silicon ZIP locally, follow the [packaging guide](docs/packaging.md).
+The packaging script leaves your installed copy and GitHub releases alone.
+
 To change the product name, follow the [rename checklist](docs/renaming.md).
 Run `./Tests/rename.sh` to check the rename script in a temporary project.
 
