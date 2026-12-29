@@ -101,7 +101,7 @@ If a rename is interrupted, review `git diff` and restore only the tool’s chan
 your clean starting point. For a completed display rename, preview and apply `"$old"` to
 reverse those fields. Review project and identifier changes separately before continuing.
 
-For a real update, follow the [installation instructions](../README.md#run-the-timer).
+For a real update, follow the [installation instructions](../README.md#installation).
 Quit any running copy before moving an earlier app aside. Check the bundle identity first,
 leave unrelated apps alone and keep the previous copy until the new one is verified. Avoid
 opening two builds against the same data. A display name alone needs no data migration.
