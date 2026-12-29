@@ -1,4 +1,4 @@
-# Stopwatch database
+# Clockwise database
 
 The app stores [local data](../README.md#saved-tasks) in `tracking.sqlite`. Each task can
 have any number of sessions. Every work period and every break belongs to exactly one task.
@@ -6,7 +6,7 @@ GRDB maintains an independent table of completed migrations.
 
 ```mermaid
 ---
-title: Stopwatch · tracking.sqlite
+title: Clockwise · tracking.sqlite
 ---
 erDiagram
     direction LR

@@ -3,7 +3,7 @@
 <plist version="1.0">
 <dict>
     <key>CFBundleDisplayName</key>
-    <string>Stopwatch</string>
+    <string>Clockwise</string>
     <key>CFBundleExecutable</key>
     <string>Stopwatch</string>
     <key>CFBundleIconFile</key>
@@ -11,7 +11,7 @@
     <key>CFBundleIdentifier</key>
     <string>com.github.verrchu.stopwatch</string>
     <key>CFBundleName</key>
-    <string>Stopwatch</string>
+    <string>Clockwise</string>
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>CFBundleShortVersionString</key>

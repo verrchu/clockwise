@@ -1,4 +1,4 @@
-# Stopwatch for macOS
+# Clockwise for macOS
 
 Track one task at a time without leaving the app or desktop you’re working in. **Session**
 shows how long you’ve worked since the last start. **Task total** adds up the selected
@@ -11,7 +11,7 @@ one-click pauses, turn off **Offer breaks on pause** in [Settings](#settings).
 
 ![Writing in progress beside the task list with Show Main Window, Settings and Quit][tasks]
 
-[See the current app](CHANGELOG.md#paging-through-years) or
+[See the current app](CHANGELOG.md#clockwise) or
 [browse the full history](CHANGELOG.md) to compare layouts, controls and behavior over time.
 
 [tasks]: docs/changelog/issue-139-menu.png
@@ -44,7 +44,7 @@ it or hid the app. Switching apps with **⌘Tab** leaves a closed window closed.
 
 ## Settings
 
-Choose **Settings…** in the task list or **Stopwatch → Settings…** in the application menu.
+Choose **Settings…** in the task list or **Clockwise → Settings…** in the application menu.
 With the app in front, you can also press **Command-comma**. Both switches start on.
 The app remembers each choice on this Mac.
 
@@ -72,11 +72,11 @@ The first build needs internet access. Swift Package Manager fetches
 [GRDB](https://github.com/groue/GRDB.swift) and resolves the test dependencies too. The
 installed app uses the SQLite library included with macOS and works offline.
 
-The script builds the app and installs it at `~/Applications/Stopwatch.app` on this Mac.
+The script builds the app and installs it at `~/Applications/Clockwise.app` on this Mac.
 It creates your Applications folder if needed, requires no administrator access and never
 opens or quits the app.
 
-In Finder, choose **Go → Home** and open **Applications**. Look for **Stopwatch**, with a
+In Finder, choose **Go → Home** and open **Applications**. Look for **Clockwise**, with a
 mint beam crossing two rings on a dark blue square. Double-click it to open the timer.
 
 **To update**, get the latest source and run `./install.sh` again. If the installed copy is
@@ -84,10 +84,11 @@ running, the script stops. Choose **Quit** in the task list, rerun `./install.sh
 and reopen the app in Finder. The same command updates a copy you previously put in your
 Applications folder by hand.
 
-**Updating after a rename?** If the installer finds the same app under an earlier name,
-quit that copy and move it out of `~/Applications` before rerunning `./install.sh`. Keep it
-until you’ve verified your tasks and preferences. The [data folder](#saved-tasks) stays
-the same. The installer leaves unrelated apps alone, even if they have the new name.
+**Updating from Stopwatch?** Quit the old copy and move `Stopwatch.app` out of
+`~/Applications` before running `./install.sh`. Keep it until you’ve checked your tasks,
+history and settings in the new app. Both versions use the same [data folder](#saved-tasks).
+Leave that folder in place and run only one copy at a time. The installer stops if it finds
+a previous copy under another name or an unrelated app at the destination.
 
 **Updating from the first SQLite version?** Your first launch with GRDB starts with an empty
 task list. The app leaves the old `stopwatch.sqlite` file in place. It saves new work in
@@ -355,7 +356,7 @@ sleeps, the active work or break timer includes that time. Paused readings stay 
   **Break** to adjust the **Break duration** slider. The small cup announces the selected
   duration, such as **Start a 20-minute break**. The clock has a separate **Local time** label.
 - To quit, press **⌘Q** with the app in front or choose **Quit** from the Dock icon or
-  task list. You can also Control-click or right-click the timer and choose **Quit Stopwatch**.
+  task list. You can also Control-click or right-click the timer and choose **Quit Clockwise**.
 
 Quitting closes all windows and timers and ends the active work session or break.
 
@@ -382,7 +383,7 @@ All ten minutes count toward Writing.
 
 ## Development
 
-Run `./build.sh` to build `dist/Stopwatch.app` with Swift Package Manager and an ad hoc signature
+Run `./build.sh` to build `dist/Clockwise.app` with Swift Package Manager and an ad hoc signature
 for this Mac. Double-click it in Finder or use `./run.sh` to build and open it. Running `./run.sh`
 again leaves an open timer intact. Quit first to try a changed build. Neither development script
 updates your installed copy.
