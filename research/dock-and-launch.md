@@ -110,9 +110,9 @@ task name. Test rapid clicks during startup and a relaunch after logout. Confirm
 calendar stays reachable, the widget stays put and window actions never change the active
 session or break. Check that Quit still saves the last readings.
 
-[study]: https://github.com/verrchu/stopwatch/issues/134
-[before]: https://github.com/verrchu/stopwatch/tree/4858da3db612c3372ee6cc870002d26b3434f5de
-[decision]: https://github.com/verrchu/stopwatch/issues/120
+[study]: https://github.com/verrchu/clockwise/issues/134
+[before]: https://github.com/verrchu/clockwise/tree/4858da3db612c3372ee6cc870002d26b3434f5de
+[decision]: https://github.com/verrchu/clockwise/issues/120
 [quit]: https://support.apple.com/guide/mac-help/quit-apps-mchl834d18c2/mac
 [windows]: https://developer.apple.com/design/human-interface-guidelines/windows
 [toggl]: https://support.toggl.com/en-us/article/toggl-track-desktop-app-for-macos-1669b8x/

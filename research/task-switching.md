@@ -67,10 +67,10 @@ at zero with 5 minutes already on Reading.
 The [Klokki Slim study](klokki-slim.md) and [Mac timer comparison](macos-timer-comparison.md)
 informed the menu design. The [app history](../CHANGELOG.md#task-switching) shows the result.
 
-[issue]: https://github.com/verrchu/stopwatch/issues/69
-[saved]: https://github.com/verrchu/stopwatch/issues/74
-[build]: https://github.com/verrchu/stopwatch/issues/71
-[clock]: https://github.com/verrchu/stopwatch/issues/84
+[issue]: https://github.com/verrchu/clockwise/issues/69
+[saved]: https://github.com/verrchu/clockwise/issues/74
+[build]: https://github.com/verrchu/clockwise/issues/71
+[clock]: https://github.com/verrchu/clockwise/issues/84
 [first]: ../CHANGELOG.md#create-task-on-the-timer
 [list]: ../CHANGELOG.md#control-tasks-without-closing-the-list
 [picker]: ../CHANGELOG.md#choose-a-break-duration
@@ -78,8 +78,8 @@ informed the menu design. The [app history](../CHANGELOG.md#task-switching) show
 [breaks]: ../README.md#start-take-a-break-or-pause
 [controls]: ../README.md#start-or-switch-tasks
 [time]: ../README.md#local-time
-[layout]: https://github.com/verrchu/stopwatch/issues/69#issuecomment-8074999284
-[readings]: https://github.com/verrchu/stopwatch/issues/69#issuecomment-8075026836
+[layout]: https://github.com/verrchu/clockwise/issues/69#issuecomment-8074999284
+[readings]: https://github.com/verrchu/clockwise/issues/69#issuecomment-8075026836
 [tasks]: images/issue-69-tasks.png
 [switches]: images/issue-69-switching.png
 [pauses]: images/issue-69-pauses.png

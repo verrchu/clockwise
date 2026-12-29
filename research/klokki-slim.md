@@ -78,7 +78,7 @@ without further support or updates.
   legibility with seconds on and off. Can someone tell elapsed time from the system clock at a
   glance? Keep the large overlay available even if the menu bar gets crowded.
 
-[issue]: https://github.com/verrchu/stopwatch/issues/58
+[issue]: https://github.com/verrchu/clockwise/issues/58
 [watch]: ../README.md#start-take-a-break-or-pause
 [store]: https://apps.apple.com/us/app/klokki-slim-time-tracking/id1459795140?mt=12
 [maker]: https://klokki.com/

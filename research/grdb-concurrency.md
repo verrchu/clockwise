@@ -80,9 +80,9 @@ a retry. Other checks cover slow opening, pending changes, retries and discardin
 For a desktop check, repeat the delayed write through the menu and widget. Check the recorded
 times after relaunch. Verify that every display and the menu agree.
 
-[baseline]: https://github.com/verrchu/stopwatch/tree/0d61551cda0e40ddf0eaa2b3554934d91c296423
-[issue]: https://github.com/verrchu/stopwatch/issues/108
-[adoption]: https://github.com/verrchu/stopwatch/issues/107
+[baseline]: https://github.com/verrchu/clockwise/tree/0d61551cda0e40ddf0eaa2b3554934d91c296423
+[issue]: https://github.com/verrchu/clockwise/issues/108
+[adoption]: https://github.com/verrchu/clockwise/issues/107
 [concurrency]: https://github.com/groue/GRDB.swift/blob/v7.12.1/GRDB/Documentation.docc/Concurrency.md
 [writer]: https://github.com/groue/GRDB.swift/blob/v7.12.1/GRDB/Core/DatabaseWriter.swift#L630-L654
 [init]: https://github.com/groue/GRDB.swift/blob/v7.12.1/GRDB/Core/SerializedDatabase.swift#L49-L69

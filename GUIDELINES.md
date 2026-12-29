@@ -101,7 +101,7 @@ SHA. Respect branch protection and any required approvals.
 
 **Hosted checks are paused for every PR.** Do not dispatch or rerun **Stopwatch PR checks**
 until the owner resumes hosted checks. Waiting for a suitable GitHub macOS runner can take
-longer than testing locally. [Issue #184](https://github.com/verrchu/stopwatch/issues/184)
+longer than testing locally. [Issue #184](https://github.com/verrchu/clockwise/issues/184)
 tracks alternative runners.
 
 Keep the [workflow](.github/workflows/pr-checks.yml) manual and maintained. When the build,

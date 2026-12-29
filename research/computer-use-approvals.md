@@ -47,7 +47,7 @@ while the Mac is awake and online. Some prompts may still need local attention. 
 is a separate opt-in for desktop work while the Mac is locked. It installs an authorization
 plug-in and leaves app approvals in place. Routine command-line checks need neither feature.
 
-[issue]: https://github.com/verrchu/stopwatch/issues/25
+[issue]: https://github.com/verrchu/clockwise/issues/25
 [saved]: ../README.md#saved-tasks
 [apps]: https://learn.chatgpt.com/docs/computer-use#permissions-and-approvals
 [policy]: https://learn.chatgpt.com/docs/enterprise/managed-configuration#configure-native-app-access

@@ -136,9 +136,9 @@ available regardless of how the app is distributed.
 **Next decision.** Are local builds sufficient for now, or is a Finder-ready download
 worth the annual membership and public signing identity? The Store can wait either way.
 
-[issue]: https://github.com/verrchu/stopwatch/issues/131
-[parent]: https://github.com/verrchu/stopwatch/issues/130
-[ci]: https://github.com/verrchu/stopwatch/issues/132
+[issue]: https://github.com/verrchu/clockwise/issues/131
+[parent]: https://github.com/verrchu/clockwise/issues/130
+[ci]: https://github.com/verrchu/clockwise/issues/132
 [enroll]: https://developer.apple.com/programs/enroll/
 [id]: https://developer.apple.com/help/glossary/developer-id-certificate/
 [renew]: https://developer.apple.com/help/account/access/resolving-access-issues/

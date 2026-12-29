@@ -171,8 +171,8 @@ a client or project. Formal [Tasks and billable status][toggl-fields] are paid f
 from Reading in one selection, then repeat by keyboard. A control that only appears on hover
 saves space but gives little indication that a row can restart work.
 
-[study]: https://github.com/verrchu/stopwatch/issues/61
-[scope]: https://github.com/verrchu/stopwatch/issues/62
+[study]: https://github.com/verrchu/clockwise/issues/61
+[scope]: https://github.com/verrchu/clockwise/issues/62
 [klokki]: klokki-slim.md#returning-to-a-task
 [controls]: ../README.md#start-take-a-break-or-pause
 [window]: ../README.md#the-widget-menu-and-detailed-window

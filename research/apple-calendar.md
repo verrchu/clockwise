@@ -1,6 +1,6 @@
 # Can Stopwatch save work sessions in Apple Calendar?
 
-27 December 2026 · [Research #124](https://github.com/verrchu/stopwatch/issues/124)
+27 December 2026 · [Research #124](https://github.com/verrchu/clockwise/issues/124)
 
 **Yes.** Stopwatch could add a finished session as an event. Direct saves need your approval
 in macOS. Stopwatch needs no login or credentials. Calendar handles any
