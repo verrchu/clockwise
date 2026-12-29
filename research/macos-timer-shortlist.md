@@ -44,8 +44,8 @@ guided the comparison. We didn’t install or test any apps for this shortlist.
    Can you return to an earlier task in one click without entering project or client details?
    [Study](macos-timer-comparison.md#toggl)
 
-[issue]: https://github.com/verrchu/stopwatch/issues/57
-[klokki]: https://github.com/verrchu/stopwatch/issues/58
+[issue]: https://github.com/verrchu/clockwise/issues/57
+[klokki]: https://github.com/verrchu/clockwise/issues/58
 [forget]: https://dontforget.francescoleoni.com/mac
 [tracker]: https://timetracker.live/macos
 [balance]: https://apps.apple.com/us/app/balance-focus-time-tracker/id1637311725?platform=mac

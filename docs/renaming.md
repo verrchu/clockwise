@@ -72,4 +72,4 @@ Quit any running copy before moving an earlier app aside. Check the bundle ident
 leave unrelated apps alone and keep the previous copy until the new one is verified. Avoid
 opening two builds against the same data. A name change needs no data migration.
 
-[brew]: https://github.com/verrchu/stopwatch/issues/171
+[brew]: https://github.com/verrchu/clockwise/issues/171

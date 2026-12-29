@@ -94,7 +94,7 @@ multiple displays. See the README for [open questions][choices] about full-scree
 
 [host]: https://developer.apple.com/documentation/swiftui/nshostingview
 [scene]: https://developer.apple.com/documentation/swiftui/scene/windowlevel(_:)
-[first]: https://github.com/verrchu/stopwatch/issues/4
+[first]: https://github.com/verrchu/clockwise/issues/4
 [frame]: https://developer.apple.com/documentation/appkit/nsscreen/visibleframe
 [level]: https://developer.apple.com/documentation/appkit/nswindow/level-swift.property
 [hide]: https://developer.apple.com/documentation/appkit/nswindow/hidesondeactivate

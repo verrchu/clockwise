@@ -169,10 +169,10 @@ for the label. Add 232 to y per row and 1056 to x per column.
 BetterDisplay documents a [display-only volume preview][preview] for future comparisons.
 We used published references and left volume, brightness and display settings unchanged.
 
-[issue]: https://github.com/verrchu/stopwatch/issues/37
-[feedback]: https://github.com/verrchu/stopwatch/pull/40#issuecomment-8031256662
-[decision]: https://github.com/verrchu/stopwatch/pull/40#issuecomment-8031371300
-[implementation]: https://github.com/verrchu/stopwatch/issues/41
+[issue]: https://github.com/verrchu/clockwise/issues/37
+[feedback]: https://github.com/verrchu/clockwise/pull/40#issuecomment-8031256662
+[decision]: https://github.com/verrchu/clockwise/pull/40#issuecomment-8031371300
+[implementation]: https://github.com/verrchu/clockwise/issues/41
 [watch]: ../CHANGELOG.md#stopwatch
 [author]: https://github.com/MonitorControl/MonitorControl/issues/1778#issuecomment-3538475972
 [private]: https://github.com/waydabber/BetterDisplay/discussions/4837#discussioncomment-14980598
@@ -195,8 +195,8 @@ We used published references and left volume, brightness and display settings un
 [examples]: https://betterdisplay.pro/guide/interface-reference/settings/keyboard/osd/#interacting-with-feedback
 [rounded]: https://betterdisplay.pro/guide/interface-reference/settings/keyboard/osd/assets/keyboard-osd-interaction-rounded-light.webp
 [hover]: https://betterdisplay.pro/guide/interface-reference/settings/keyboard/osd/assets/keyboard-osd-interaction-light.webp
-[view]: https://github.com/verrchu/stopwatch/blob/737f7337abe41df09581f59cd931564f1a5f6705/Sources/Stopwatch/TimerView.swift#L28-L85
-[panel]: https://github.com/verrchu/stopwatch/blob/737f7337abe41df09581f59cd931564f1a5f6705/Sources/Stopwatch/TimerPanel.swift#L46-L87
+[view]: https://github.com/verrchu/clockwise/blob/737f7337abe41df09581f59cd931564f1a5f6705/Sources/Stopwatch/TimerView.swift#L28-L85
+[panel]: https://github.com/verrchu/clockwise/blob/737f7337abe41df09581f59cd931564f1a5f6705/Sources/Stopwatch/TimerPanel.swift#L46-L87
 [swiftui]: https://developer.apple.com/documentation/swiftui/applying-liquid-glass-to-custom-views
 [focus]: https://developer.apple.com/videos/play/wwdc2025/219/?time=757
 [active]: https://developer.apple.com/documentation/swiftui/environmentvalues/appearsactive
