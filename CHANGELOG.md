@@ -1,4 +1,4 @@
-# Stopwatch history
+# Clockwise history
 
 | From | Change | To |
 | --- | --- | --- |

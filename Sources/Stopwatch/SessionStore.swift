@@ -87,7 +87,7 @@ actor SessionStore {
         try FileManager.default.createDirectory(
             at: directory, withIntermediateDirectories: true,
             attributes: [.posixPermissions: 0o700])
-        // Exclude another Stopwatch process before inspecting any files. The system releases
+        // Exclude other copies of the app before inspecting any files. The system releases
         // the lock on exit, including a crash. Nothing needs to delete a lock file.
         let descriptor = open(
             directory.path, O_DIRECTORY | O_RDONLY | O_NOFOLLOW | O_CLOEXEC | O_EXLOCK | O_NONBLOCK)
@@ -175,8 +175,8 @@ actor SessionStore {
     }
 
     private func load(_ queue: DatabaseQueue, migrator: DatabaseMigrator) async throws -> Saved {
-        // Before GRDB can create a migration table, verify this is an existing Stopwatch store
-        // with a complete prefix of our known history. Never rerun v001 on a damaged file.
+        // Before GRDB can create a migration table, check that this store belongs to the app
+        // and has a complete prefix of our known history. Never rerun v001 on a damaged file.
         try await queue.read { db in
             guard try Int.fetchOne(db, sql: "PRAGMA application_id") == 0x5354_5743
             else { throw StorageError.damaged }
