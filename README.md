@@ -470,6 +470,9 @@ reports into GitHub issues, reviewed pull requests and merged changes. See the
 [development guidelines](GUIDELINES.md) for the workflow and
 [Computer Use approvals](research/computer-use-approvals.md) for desktop testing.
 
+Maintainers can [preview a release package and upload a GitHub draft](docs/upload.md).
+The preview works offline. Publication requires a separate decision.
+
 ## License
 
 The [Zero-Clause BSD license (0BSD)](LICENSE) covers the app’s own code. You may use,
