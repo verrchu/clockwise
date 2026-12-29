@@ -229,6 +229,27 @@ func repeatedReverseScrollingKeepsTheSameDatesInABoundedWindow(
 }
 
 @MainActor
+@Test func yearCommandsReuseTheVisiblePageBetweenScrolls() throws {
+    let calendar = try gregorian("America/Los_Angeles")
+    let leap = try calendar.day(2028, 2, 29)
+    let navigation = CalendarNavigation(date: leap, calendar: calendar)
+    navigation.mode = .year
+    let rows = CalendarRows(
+        calendar: calendar, unit: .year, start: try calendar.day(2028, 1, 1))
+    for (offset, delta, year) in [(-2, 1, 2027), (-2, 1, 2028), (1, -1, 2030), (0, -1, 2028)] {
+        rows.first = offset
+        navigation.followYear(rows.date(at: offset))
+        navigation.step(delta)
+        let start = try #require(calendar.dateInterval(of: .year, for: navigation.date)?.start)
+        rows.moveToYear(start)
+        #expect(rows.first == offset)
+        #expect(try rows.date(at: offset) == calendar.day(year, 1, 1))
+        #expect(try rows.date(at: offset + 1) == calendar.day(year + 1, 1, 1))
+        #expect(try navigation.date == calendar.day(year, 2, year == 2028 ? 29 : 28))
+    }
+}
+
+@MainActor
 @Test func scrollingYearAndUsingTheArrowsPreservesLeapDay() throws {
     let calendar = try gregorian("America/Los_Angeles")
     let leap = try calendar.day(2028, 2, 29)

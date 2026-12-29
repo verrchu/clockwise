@@ -20,6 +20,12 @@ final class CalendarRows: ObservableObject {
         calendar.date(byAdding: unit, value: offset, to: origin) ?? origin
     }
 
+    // Update the visible page in place for keys and toolbar commands. Changing the
+    // scroll position here would also tear down the page and lay out its replacement.
+    func moveToYear(_ start: Date) {
+        origin = calendar.date(byAdding: .year, value: -(first ?? 0), to: start) ?? start
+    }
+
     func recenterIfNeeded() {
         guard let first, abs(first) >= range.count / 4 else { return }
         // Once the gesture and its momentum settle, move the visible week or
@@ -74,16 +80,21 @@ private struct WheelStep: NSViewRepresentable {
 private struct OverviewRows<Row: View>: View {
     @StateObject private var rows: CalendarRows
     private let visibleCount: Int
+    private let start: Date
+    private let yearCommand: Int
     private let onScroll: (Date) -> Void
     private let row: (Date) -> Row
 
     init(
         calendar: Calendar, unit: Calendar.Component, start: Date, visibleCount: Int,
-        onScroll: @escaping (Date) -> Void, @ViewBuilder row: @escaping (Date) -> Row
+        yearCommand: Int = 0, onScroll: @escaping (Date) -> Void,
+        @ViewBuilder row: @escaping (Date) -> Row
     ) {
         _rows = StateObject(
             wrappedValue: CalendarRows(calendar: calendar, unit: unit, start: start))
         self.visibleCount = visibleCount
+        self.start = start
+        self.yearCommand = yearCommand
         self.onScroll = onScroll
         self.row = row
     }
@@ -110,6 +121,7 @@ private struct OverviewRows<Row: View>: View {
                 : AnyScrollTargetBehavior(.viewAligned(limitBehavior: .never, anchor: .top))
         )
         .scrollPosition(id: $rows.first, anchor: .top)
+        .onChange(of: yearCommand) { rows.moveToYear(start) }
         .onChange(of: rows.first) { _, offset in
             guard let offset else { return }
             onScroll(rows.date(at: offset))
@@ -274,11 +286,11 @@ struct YearGrid: View {
         if let start = calendar.dateInterval(of: .year, for: navigation.date)?.start {
             OverviewRows(
                 calendar: calendar, unit: .year, start: start, visibleCount: 1,
-                onScroll: navigation.followYear
+                yearCommand: navigation.overviewRevision, onScroll: navigation.followYear
             ) { year in
                 page(year)
             }
-            .id(navigation.overviewRevision)
+            .id(navigation.returnToNow)
         }
     }
 
@@ -299,7 +311,7 @@ struct YearGrid: View {
     }
 
     private func month(_ start: Date) -> some View {
-        let dates = calendar.monthGrid(containing: start)
+        let symbols = calendar.veryShortWeekdaySymbols
         return VStack(spacing: 0) {
             Button {
                 navigation.show(start, in: .month)
@@ -312,57 +324,19 @@ struct YearGrid: View {
             }
             .frame(height: 25)
             HStack(spacing: 0) {
-                ForEach(dates.prefix(7), id: \.self) { date in
-                    Text(date.formatted(calendar.dateStyle.weekday(.narrow)))
+                ForEach(0..<7) { index in
+                    Text(symbols[(calendar.firstWeekday - 1 + index) % 7])
                         .font(.system(size: 11, weight: .medium))
                         .foregroundStyle(CalendarColors.quiet)
                         .frame(maxWidth: .infinity)
                 }
             }
             .frame(height: 18)
-            GeometryReader { space in
-                let height = space.size.height / 6
-                let width = space.size.width / 7
-                ForEach(dates.indices, id: \.self) { i in
-                    let date = dates[i]
-                    if calendar.isDate(date, equalTo: start, toGranularity: .month) {
-                        miniatureDay(date, size: min(height, 22))
-                            .frame(width: width, height: height)
-                            .position(
-                                x: (CGFloat(i % 7) + 0.5) * width,
-                                y: (CGFloat(i / 7) + 0.5) * height)
-                    }
-                }
+            YearDays(month: start, calendar: calendar, now: now, history: history) {
+                navigation.show($0, in: .day)
             }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .buttonStyle(.plain)
-    }
-
-    private func miniatureDay(_ date: Date, size: CGFloat) -> some View {
-        let activity = CalendarActivity(
-            day: date, calendar: calendar, now: now,
-            sessions: history.sessions(on: date))
-        let seconds = activity.occupiedSeconds
-        let live = activity.hasLiveWork
-        let color = live ? CalendarColors.live : Color(red: 0.58, green: 0.81, blue: 1)
-        let summary = CalendarActivity.summary(seconds, live: live)
-        return Button {
-            navigation.show(date, in: .day)
-        } label: {
-            CalendarDayNumber(date: date, now: now, calendar: calendar, diameter: min(size, 21))
-                .font(.system(size: 12, weight: .medium))
-                .background {
-                    if seconds > 0 || live {
-                        Circle().fill(color.opacity(CalendarActivity.shade(seconds, live: live)))
-                    }
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .contentShape(Rectangle())
-        }
-        .help(summary)
-        .accessibilityLabel(
-            date.formatted(calendar.dateStyle.weekday(.wide).month(.wide).day().year())
-        )
-        .accessibilityValue(summary)
     }
 }

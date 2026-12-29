@@ -32,8 +32,8 @@ final class CalendarNavigation: ObservableObject {
     @Published private(set) var date: Date
     @Published private(set) var returnToNow = 0
 
-    // A toolbar command starts a new grid at its destination. Following a scroll must
-    // leave the grid in place, even when it changes the month or year in the heading.
+    // A toolbar command moves the grid to its destination. A change to the heading
+    // from scrolling should never trigger another move.
     private(set) var overviewRevision = 0
 
     // Paging through February should bring January 31 back when reversing direction.
